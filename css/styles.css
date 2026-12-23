@@ -1,6 +1,8 @@
 body {
   margin: 0;
   padding: 24px;
+  min-height: 100vh;
+  box-sizing: border-box;
   background: #101827;
   color: #f0f4fa;
   font-family: system-ui, sans-serif;
@@ -9,7 +11,7 @@ body {
 
 canvas {
   display: block;
-  max-width: 100%;
+  width: min(100%, 1200px, calc((100vh - 150px) * 1.7778));
   height: auto;
   margin: 0 auto;
   background: #243650;
@@ -21,15 +23,119 @@ canvas {
   font-weight: bold;
 }
 
-.play-button {
+.home-actions {
   position: fixed;
   bottom: 30px;
   left: 30px;
-  padding: 14px 36px;
-  border: 0;
-  background: #198754;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.menu-button {
+  min-width: 180px;
+  padding: 17px 36px;
+  border: 3px solid #14243a;
+  border-radius: 12px;
+  background: linear-gradient(#42a8ee, #1673c4);
   color: white;
   font: inherit;
+  font-size: 1.25rem;
   font-weight: bold;
+  text-shadow: 0 2px 2px #17314d;
+  box-shadow: 0 5px 0 #104574, 0 8px 14px #0005;
   cursor: pointer;
+  transition: transform 150ms ease, filter 150ms ease;
+}
+
+.play-button {
+  background: linear-gradient(#4bd66a, #199644);
+  box-shadow: 0 5px 0 #11602e, 0 8px 14px #0005;
+}
+
+.menu-button:hover {
+  transform: scale(1.06);
+  filter: brightness(1.1);
+}
+
+.menu-button:active {
+  transform: translateY(3px) scale(0.98);
+}
+
+.menu-button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-button {
+    transition: none;
+  }
+}
+
+.character-card {
+  width: 200px;
+  margin: 0;
+  padding: 20px;
+  border: 2px solid #399ccf;
+  border-radius: 12px;
+  background: #243650;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.character-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  margin: 24px 0;
+}
+
+.character-card canvas {
+  width: 100px;
+  background: transparent;
+}
+
+.character-card span {
+  display: block;
+  margin-top: 12px;
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.character-card:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+
+#steve-avatar {
+  width: 160px;
+  background: #243650;
+}
+
+.character-description {
+  max-width: 500px;
+  margin: 20px auto;
+  font-size: 1.15rem;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+#selection-status:empty {
+  display: none;
+}
+
+@media (max-width: 700px), (max-height: 550px) {
+  .home-actions {
+    position: static;
+    align-items: flex-start;
+    margin-top: 20px;
+  }
 }

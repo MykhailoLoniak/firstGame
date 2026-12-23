@@ -1,38 +1,279 @@
 const arena = document.querySelector('#arena');
 const context = arena.getContext('2d');
 
-// Cada rectángulo forma una parte del personaje.
-function drawBlock(color, x, y, width, height) {
-  context.fillStyle = color;
-  context.fillRect(x, y, width, height);
-}
-
 const skin = '#a86e4c';
 const hair = '#171719';
 const shirt = '#69c9f3';
 const trousers = '#5553a5';
 
-// Piernas y botas
-drawBlock(trousers, 288, 228, 30, 65);
-drawBlock(trousers, 322, 228, 30, 65);
-drawBlock('#343c6c', 284, 288, 34, 15);
-drawBlock('#343c6c', 322, 288, 34, 15);
+const cardCanvas = document.querySelector('#steve-card');
+const cardContext = cardCanvas.getContext('2d');
+const steveImage = document.createElement('canvas');
+steveImage.width = arena.width;
+steveImage.height = arena.height;
+const steveContext = steveImage.getContext('2d');
 
-// Brazos y camiseta
-drawBlock(skin, 260, 182, 25, 52);
-drawBlock(skin, 355, 182, 25, 52);
-drawBlock(shirt, 285, 174, 70, 60);
-drawBlock(shirt, 258, 174, 27, 24);
-drawBlock(shirt, 355, 174, 27, 24);
-drawBlock('#399ccf', 285, 223, 70, 11);
-drawBlock('#d5f3ff', 310, 187, 20, 6);
+function drawSteve(time) {
+  const target = steveContext;
+  target.clearRect(0, 0, steveImage.width, steveImage.height);
 
-// Cabeza, pelo y ojos
-drawBlock(skin, 287, 107, 66, 65);
-drawBlock(hair, 282, 99, 76, 19);
-drawBlock(hair, 282, 113, 12, 24);
-drawBlock(hair, 294, 113, 22, 10);
-drawBlock(hair, 343, 113, 15, 17);
-drawBlock('#111111', 300, 137, 8, 10);
-drawBlock('#111111', 332, 137, 8, 10);
-drawBlock('#76472f', 312, 158, 16, 5);
+  function block(color, x, y, width, height) {
+    target.fillStyle = color;
+    target.fillRect(x, y, width, height);
+  }
+
+  target.save();
+  target.translate(320, 180);
+  target.scale(1.55, 1.55);
+  target.translate(-320, -201);
+
+  block(trousers, 288, 228, 30, 65);
+  block(trousers, 322, 228, 30, 65);
+  block('#343c6c', 284, 288, 34, 15);
+  block('#343c6c', 322, 288, 34, 15);
+
+  // Los brazos giran suavemente desde los hombros.
+  const breeze = Math.sin(time / 650) * 0.045;
+  target.save();
+  target.translate(273, 188);
+  target.rotate(breeze);
+  block(skin, -13, -6, 25, 52);
+  target.restore();
+  target.save();
+  target.translate(367, 188);
+  target.rotate(-breeze);
+  block(skin, -12, -6, 25, 52);
+  target.restore();
+
+  block(shirt, 285, 174, 70, 60);
+  block(shirt, 258, 174, 27, 24);
+  block(shirt, 355, 174, 27, 24);
+  block('#399ccf', 285, 223, 70, 11);
+  block('#d5f3ff', 310, 187, 20, 6);
+  block(skin, 287, 107, 66, 65);
+  block(hair, 282, 99, 76, 19);
+  block(hair, 282, 113, 12, 24);
+  block(hair, 294, 113, 22, 10);
+  block(hair, 343, 113, 15, 17);
+
+  const blinking = time % 3000 >= 2850;
+  const eyeHeight = blinking ? 2 : 10;
+  const eyeY = blinking ? 145 : 137;
+  block('#111111', 300, eyeY, 8, eyeHeight);
+  block('#111111', 332, eyeY, 8, eyeHeight);
+  block('#76472f', 312, 158, 16, 5);
+  target.restore();
+}
+
+drawSteve(0);
+cardContext.drawImage(steveImage, 215, 15, 210, 330, 2, 0, 96, 150);
+
+const homeScreen = document.querySelector('#home-screen');
+const charactersScreen = document.querySelector('#characters-screen');
+const charactersButton = document.querySelector('#characters-button');
+const backButton = document.querySelector('#back-button');
+const steveButton = document.querySelector('#steve-button');
+const steveScreen = document.querySelector('#steve-screen');
+const detailBackButton = document.querySelector('#detail-back-button');
+const chooseButton = document.querySelector('#choose-button');
+const selectionStatus = document.querySelector('#selection-status');
+const nullButton = document.querySelector('#null-button');
+const nullCard = document.querySelector('#null-card');
+const selectedName = document.querySelector('#selected-character');
+const detailTitle = document.querySelector('#steve-title');
+const description = document.querySelector('#character-description');
+const avatarCanvas = document.querySelector('#steve-avatar');
+const avatarContext = avatarCanvas.getContext('2d');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const characters = {
+  steve: {
+    name: 'Steve',
+    description: 'Steve es un luchador de bloques con una actitud tranquila y un gran espíritu de equipo.'
+  },
+  null: {
+    name: 'Null',
+    description: 'Null es un pequeño robot misterioso. Su pantalla roja y su antena siempre están en movimiento.'
+  }
+};
+
+let selectedCharacter = 'steve';
+let viewingCharacter = 'steve';
+
+function drawNull(target, x, y, width, height, time) {
+  target.save();
+  target.translate(x, y);
+  target.scale(width / 100, height / 150);
+  const bob = Math.round(Math.sin(time / 330) * 2);
+  target.translate(0, bob);
+
+  function block(color, left, top, blockWidth, blockHeight) {
+    target.fillStyle = color;
+    target.fillRect(left, top, blockWidth, blockHeight);
+  }
+
+  const outline = '#171322';
+  const metal = '#423b56';
+  const highlight = '#716680';
+  const antenna = Math.round(Math.sin(time / 250) * 3);
+
+  // Antena articulada
+  block(outline, 45, 16, 8, 24);
+  block(metal, 47, 17, 4, 20);
+  block(outline, 48, 10, 15 + antenna, 9);
+  block(highlight, 51, 12, 10 + antenna, 4);
+  block(outline, 59 + antenna, 15, 11, 12);
+  block(metal, 61 + antenna, 17, 7, 7);
+
+  // Piernas, brazos y cuerpo
+  block(outline, 32, 113, 15, 31);
+  block(outline, 54, 113, 15, 31);
+  block(metal, 35, 115, 9, 23);
+  block(metal, 57, 115, 9, 23);
+  block(outline, 28, 137, 19, 9);
+  block(outline, 54, 137, 20, 9);
+  block(highlight, 31, 138, 13, 3);
+  block(highlight, 57, 138, 14, 3);
+  block(outline, 19, 91, 13, 30);
+  block(outline, 69, 91, 13, 30);
+  block(metal, 21, 94, 8, 21);
+  block(metal, 72, 94, 8, 21);
+  block(outline, 30, 88, 40, 35);
+  block(metal, 33, 91, 34, 28);
+  block(highlight, 38, 96, 24, 3);
+  block('#242032', 41, 101, 18, 14);
+
+  // Cabeza y pantalla
+  block(outline, 15, 36, 70, 53);
+  block(outline, 20, 32, 60, 61);
+  block(highlight, 20, 37, 60, 48);
+  block(metal, 23, 40, 57, 47);
+  block(outline, 25, 44, 51, 36);
+  block('#120f1c', 28, 47, 45, 30);
+
+  const red = '#ff2929';
+  if (Math.floor(time / 1800) % 2 === 1) {
+    target.fillStyle = red;
+    target.font = 'bold 14px monospace';
+    target.textAlign = 'center';
+    target.fillText('NULL', 50, 67);
+  } else {
+    const blink = time % 2400 > 2250;
+    block(red, 33, 63, 13, blink ? 2 : 3);
+    block(red, 55, 63, 13, blink ? 2 : 3);
+    if (!blink) {
+      block(red, 36, 60, 7, 3);
+      block(red, 58, 60, 7, 3);
+    }
+  }
+  target.restore();
+}
+
+function renderAvatar(target, character, width, height, time) {
+  target.clearRect(0, 0, width, height);
+  if (character === 'null') {
+    drawNull(target, 0, 0, width, height, time);
+  } else {
+    target.drawImage(steveImage, 215, 15, 210, 330, 0, 0, width, height);
+  }
+}
+
+function updateHome(time) {
+  context.clearRect(0, 0, arena.width, arena.height);
+  if (selectedCharacter === 'null') {
+    drawNull(context, 210, 12, 220, 330, time);
+  } else {
+    context.drawImage(steveImage, 0, 0);
+  }
+  selectedName.textContent = characters[selectedCharacter].name;
+  arena.setAttribute('aria-label', characters[selectedCharacter].name);
+}
+
+function animateCharacters(timestamp) {
+  const time = reducedMotion.matches ? 0 : timestamp;
+  const showSteveAtHome = !homeScreen.hidden && selectedCharacter === 'steve';
+  const showSteveInDetail = !steveScreen.hidden && viewingCharacter === 'steve';
+  if (showSteveAtHome || !charactersScreen.hidden || showSteveInDetail) {
+    drawSteve(time);
+  }
+  if (showSteveAtHome) {
+    context.clearRect(0, 0, arena.width, arena.height);
+    context.drawImage(steveImage, 0, 0);
+  }
+  if (!charactersScreen.hidden) {
+    cardContext.clearRect(0, 0, cardCanvas.width, cardCanvas.height);
+    cardContext.drawImage(steveImage, 215, 15, 210, 330, 2, 0, 96, 150);
+    renderAvatar(nullCard.getContext('2d'), 'null', 100, 150, time);
+  }
+  if (!steveScreen.hidden) {
+    renderAvatar(avatarContext, viewingCharacter, 160, 240, time);
+  }
+  if (!homeScreen.hidden && selectedCharacter === 'null') {
+    updateHome(time);
+  }
+  requestAnimationFrame(animateCharacters);
+}
+
+try {
+  const savedCharacter = localStorage.getItem('selectedCharacter');
+  if (savedCharacter && Object.hasOwn(characters, savedCharacter)) {
+    selectedCharacter = savedCharacter;
+    selectionStatus.textContent = characters[selectedCharacter].name + ' está elegido.';
+  }
+} catch {
+  // El navegador puede impedir el acceso al almacenamiento local.
+}
+
+updateHome(0);
+requestAnimationFrame(animateCharacters);
+
+charactersButton.addEventListener('click', () => {
+  homeScreen.hidden = true;
+  charactersScreen.hidden = false;
+  document.querySelector('#characters-title').focus();
+});
+
+backButton.addEventListener('click', () => {
+  charactersScreen.hidden = true;
+  homeScreen.hidden = false;
+  charactersButton.focus();
+});
+
+function openCharacter(character) {
+  viewingCharacter = character;
+  charactersScreen.hidden = true;
+  steveScreen.hidden = false;
+  detailTitle.textContent = characters[character].name + ' · Nivel 1';
+  description.textContent = characters[character].description;
+  avatarCanvas.setAttribute('aria-label', 'Avatar de ' + characters[character].name);
+  renderAvatar(avatarContext, character, 160, 240, 0);
+  detailTitle.focus();
+}
+
+steveButton.addEventListener('click', () => openCharacter('steve'));
+nullButton.addEventListener('click', () => openCharacter('null'));
+
+detailBackButton.addEventListener('click', () => {
+  steveScreen.hidden = true;
+  charactersScreen.hidden = false;
+  if (viewingCharacter === 'null') {
+    nullButton.focus();
+  } else {
+    steveButton.focus();
+  }
+});
+
+chooseButton.addEventListener('click', () => {
+  selectedCharacter = viewingCharacter;
+  const name = characters[selectedCharacter].name;
+  try {
+    localStorage.setItem('selectedCharacter', selectedCharacter);
+    selectionStatus.textContent = name + ' está elegido.';
+  } catch {
+    selectionStatus.textContent = name + ' está elegido para esta sesión.';
+  }
+  steveScreen.hidden = true;
+  homeScreen.hidden = false;
+  updateHome(0);
+  charactersButton.focus();
+});

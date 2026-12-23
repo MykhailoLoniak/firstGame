@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uk">
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,12 +9,41 @@
 </head>
 <body>
   <main>
-    <h1>Моя 2D-гра</h1>
-    <canvas id="arena" width="640" height="360" aria-label="Steve, personaje inicial">
-      Твій браузер не підтримує Canvas.
-    </canvas>
-    <p class="character-name" lang="es">Steve</p>
-    <button class="play-button" type="button" lang="es">Jugar</button>
+    <section id="home-screen">
+      <h1>Mi juego 2D</h1>
+      <canvas id="arena" width="640" height="360" aria-label="Steve, personaje inicial">
+        Tu navegador no admite Canvas.
+      </canvas>
+      <p class="character-name" id="selected-character">Steve</p>
+      <p id="selection-status" role="status"></p>
+      <nav class="home-actions" aria-label="Menú principal">
+        <button id="characters-button" class="menu-button" type="button">Personajes</button>
+        <button class="menu-button play-button" type="button">Jugar</button>
+      </nav>
+    </section>
+    <section id="characters-screen" hidden>
+      <h1 tabindex="-1" id="characters-title">Personajes</h1>
+      <div class="character-list">
+        <button id="steve-button" class="character-card" type="button">
+          <canvas id="steve-card" width="100" height="150" aria-hidden="true"></canvas>
+          <span>Steve · Nivel 1</span>
+        </button>
+        <button id="null-button" class="character-card" type="button">
+          <canvas id="null-card" width="100" height="150" aria-hidden="true"></canvas>
+          <span>Null · Nivel 1</span>
+        </button>
+      </div>
+      <button id="back-button" class="menu-button" type="button">Volver</button>
+    </section>
+    <section id="steve-screen" hidden>
+      <h1 tabindex="-1" id="steve-title">Steve · Nivel 1</h1>
+      <canvas id="steve-avatar" width="160" height="240" aria-label="Avatar de Steve"></canvas>
+      <p id="character-description" class="character-description">Steve es un luchador de bloques con una actitud tranquila y un gran espíritu de equipo.</p>
+      <div class="detail-actions">
+        <button id="choose-button" class="menu-button play-button" type="button">Elegir personaje</button>
+        <button id="detail-back-button" class="menu-button" type="button">Volver</button>
+      </div>
+    </section>
   </main>
 </body>
 </html>
