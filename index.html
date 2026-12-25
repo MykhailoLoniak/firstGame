@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Моя 2D-гра</title>
   <link rel="stylesheet" href="css/styles.css">
+  <script src="js/practice-arena.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -18,8 +19,27 @@
       <p id="selection-status" role="status"></p>
       <nav class="home-actions" aria-label="Menú principal">
         <button id="characters-button" class="menu-button" type="button">Personajes</button>
-        <button class="menu-button play-button" type="button">Jugar</button>
+        <button id="play-button" class="menu-button play-button" type="button">Jugar</button>
       </nav>
+      <button id="map-bar" class="map-bar" type="button" aria-haspopup="dialog">
+        <span class="map-bar-caption">Modo y mapa</span>
+        <span id="map-bar-label">Elegir modo y mapa</span>
+      </button>
+      <p id="map-status" role="status"></p>
+      <dialog id="map-dialog" aria-labelledby="map-title">
+        <h2 id="map-title">Elegir modo y mapa</h2>
+        <div id="map-options" class="map-options">
+          <section aria-labelledby="training-maps-title">
+            <h3 id="training-maps-title">Entrenamiento</h3>
+            <div id="training-maps" class="map-group"></div>
+          </section>
+          <section aria-labelledby="knockout-maps-title">
+            <h3 id="knockout-maps-title">Noqueo</h3>
+            <div id="knockout-maps" class="map-group"></div>
+          </section>
+        </div>
+        <button id="close-map-dialog" class="menu-button" type="button">Volver</button>
+      </dialog>
     </section>
     <section id="characters-screen" hidden>
       <h1 tabindex="-1" id="characters-title">Personajes</h1>
@@ -43,6 +63,12 @@
         <button id="choose-button" class="menu-button play-button" type="button">Elegir personaje</button>
         <button id="detail-back-button" class="menu-button" type="button">Volver</button>
       </div>
+    </section>
+    <section id="practice-screen" hidden>
+      <h1 id="practice-title" tabindex="-1">Arena de prueba</h1>
+      <p>W, A, S, D para moverte · Ratón para apuntar · Clic izquierdo para disparar · Q para la ulti</p>
+      <canvas id="practice-canvas" width="960" height="540" aria-label="Arena de prueba"></canvas>
+      <button id="practice-back" class="menu-button" type="button">Volver</button>
     </section>
   </main>
 </body>

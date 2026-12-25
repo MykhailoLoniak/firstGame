@@ -1,0 +1,532 @@
+// La arena de prueba se encarga del movimiento y de la puntería.
+function createPracticeArena(canvas, drawPlayer) {
+  const context = canvas.getContext('2d');
+  const keys = new Set();
+  const player = { x: 480, y: 270, radius: 15 };
+  const pointer = { x: 600, y: 270 };
+  const projectiles = [];
+  const enemyProjectiles = [];
+  const steveAttack = { speed: 480, range: 350, radius: 7, cooldown: 250 };
+  const nullAttack = { speed: 400, range: 380, radius: 6, cooldown: 250 };
+  const zones = [];
+  let ultimateCharge = 0;
+  const maxPlayerHealth = 3000;
+  const maxRobotHealth = 1000;
+  const reloadSeconds = 1.5;
+  const healingDelay = 3;
+  const healingPerSecond = 600;
+  const robots = [
+    { x: 700, y: 270, shooter: true },
+    { x: 320, y: 350, shooter: false },
+    { x: 600, y: 160, shooter: false }
+  ];
+  let health = maxPlayerHealth;
+  let timeSinceDamage = 0;
+  let ammo = 3;
+  let reloadProgress = 0;
+  let active = false;
+  let frame = 0;
+  let lastTime = 0;
+  let theme = 'crystal';
+  let character = 'steve';
+  let lastShot = -Infinity;
+
+  function resetRobots() {
+    for (const robot of robots) {
+      robot.health = maxRobotHealth;
+      robot.respawn = 0;
+      robot.fireTimer = 2;
+    }
+  }
+
+  function hitsObstacle(x, y, radius) {
+    return obstacles.some(obstacle => {
+      const nearestX = Math.max(obstacle.x, Math.min(x, obstacle.x + obstacle.width));
+      const nearestY = Math.max(obstacle.y, Math.min(y, obstacle.y + obstacle.height));
+      return Math.hypot(x - nearestX, y - nearestY) <= radius;
+    });
+  }
+
+  const obstacles = [
+    { x: 220, y: 140, width: 90, height: 45 },
+    { x: 650, y: 355, width: 90, height: 45 },
+    { x: 420, y: 100, width: 120, height: 30 }
+  ];
+
+  function canMove(x, y) {
+    const radius = player.radius;
+    if (x < radius || y < radius || x > canvas.width - radius || y > canvas.height - radius) {
+      return false;
+    }
+    return !obstacles.some(obstacle => {
+      const nearestX = Math.max(obstacle.x, Math.min(x, obstacle.x + obstacle.width));
+      const nearestY = Math.max(obstacle.y, Math.min(y, obstacle.y + obstacle.height));
+      return Math.hypot(x - nearestX, y - nearestY) < radius - 0.000001;
+    });
+  }
+
+  function moveAxis(axis, distance) {
+    if (!distance) return;
+    const start = player[axis];
+    const destination = start + distance;
+    const canReach = value => axis === 'x'
+      ? canMove(value, player.y)
+      : canMove(player.x, value);
+
+    if (canReach(destination)) {
+      player[axis] = destination;
+      return;
+    }
+
+    // Nos acercamos al borde del obstáculo sin atravesarlo.
+    let allowed = 0;
+    let blocked = 1;
+    for (let step = 0; step < 12; step++) {
+      const fraction = (allowed + blocked) / 2;
+      if (canReach(start + distance * fraction)) {
+        allowed = fraction;
+      } else {
+        blocked = fraction;
+      }
+    }
+    player[axis] = start + distance * allowed;
+  }
+
+  function movePlayer(delta) {
+    let dx = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+    let dy = Number(keys.has('KeyS')) - Number(keys.has('KeyW'));
+    const length = Math.hypot(dx, dy);
+    if (!length) return;
+    dx = dx / length * 220 * delta;
+    dy = dy / length * 220 * delta;
+    moveAxis('x', dx);
+    moveAxis('y', dy);
+  }
+
+  function drawMap() {
+    const orange = theme === 'orange';
+    context.fillStyle = orange ? '#ad642a' : '#24547a';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = orange ? '#c57b3b' : '#32698e';
+    context.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 40) {
+      context.beginPath();
+      context.moveTo(x, 0);
+      context.lineTo(x, canvas.height);
+      context.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 40) {
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(canvas.width, y);
+      context.stroke();
+    }
+    for (const obstacle of obstacles) {
+      context.fillStyle = orange ? '#713a19' : '#16374f';
+      context.fillRect(obstacle.x, obstacle.y + 5, obstacle.width, obstacle.height);
+      context.fillStyle = orange ? '#f5a441' : '#70c8ed';
+      context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height - 4);
+    }
+  }
+
+  function drawAim() {
+    const angle = Math.atan2(pointer.y - player.y, pointer.x - player.x);
+    context.strokeStyle = '#ffffffaa';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(player.x, player.y);
+    context.lineTo(player.x + Math.cos(angle) * 55, player.y + Math.sin(angle) * 55);
+    context.stroke();
+    context.beginPath();
+    context.arc(pointer.x, pointer.y, 8, 0, Math.PI * 2);
+    context.stroke();
+  }
+
+  function fireAttack() {
+    const now = performance.now();
+    const attack = character === 'null' ? nullAttack : steveAttack;
+    if (ammo === 0 || now - lastShot < attack.cooldown) return;
+    const dx = pointer.x - player.x;
+    const dy = pointer.y - player.y;
+    const length = Math.hypot(dx, dy);
+    if (!length) return;
+    projectiles.push({
+      x: player.x, y: player.y,
+      originX: player.x, originY: player.y,
+      dx: dx / length, dy: dy / length,
+      remaining: attack.range, travelled: 0,
+      attack, character
+    });
+    ammo--;
+    lastShot = now;
+  }
+
+  function useUltimate() {
+    const required = character === 'null' ? 5 : 6;
+    if (ultimateCharge < required) return;
+    const dx = pointer.x - player.x;
+    const dy = pointer.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    if (character === 'null') {
+      const scale = distance > 260 ? 260 / distance : 1;
+      zones.push({ x: player.x + dx * scale, y: player.y + dy * scale, elapsed: 0, ticks: 0 });
+    } else {
+      const angle = distance ? Math.atan2(dy, dx) : 0;
+      for (let index = -2; index <= 2; index++) {
+        const direction = angle + index * 0.16;
+        projectiles.push({
+          x: player.x, y: player.y, originX: player.x, originY: player.y,
+          dx: Math.cos(direction), dy: Math.sin(direction),
+          remaining: steveAttack.range, travelled: 0,
+          attack: steveAttack, character: 'steve', ultimate: true
+        });
+      }
+    }
+    ultimateCharge = 0;
+  }
+
+  function updateZones(delta) {
+    for (let index = zones.length - 1; index >= 0; index--) {
+      const zone = zones[index];
+      zone.elapsed += delta;
+      while (zone.ticks < 4 && zone.elapsed + 0.000001 >= (zone.ticks + 1) * 0.6) {
+        zone.ticks++;
+        for (const robot of robots) {
+          if (robot.health <= 0) continue;
+          if (Math.hypot(robot.x - zone.x, robot.y - zone.y) <= 70 + 20) {
+            robot.health = Math.max(0, robot.health - 120);
+            if (!robot.health) robot.respawn = 3;
+          }
+        }
+      }
+      if (zone.ticks === 4) zones.splice(index, 1);
+    }
+  }
+
+  function updateReload(delta) {
+    if (ammo === 3) {
+      reloadProgress = 0;
+      return;
+    }
+    reloadProgress += delta;
+    while (reloadProgress >= reloadSeconds && ammo < 3) {
+      reloadProgress -= reloadSeconds;
+      ammo++;
+    }
+    if (ammo === 3) reloadProgress = 0;
+  }
+
+  function updateHealing(delta) {
+    const previousTime = timeSinceDamage;
+    timeSinceDamage += delta;
+    const healingTime = Math.max(0, timeSinceDamage - healingDelay) -
+      Math.max(0, previousTime - healingDelay);
+    health = Math.min(maxPlayerHealth, health + healingPerSecond * healingTime);
+  }
+
+  function updateRobots(delta) {
+    for (const robot of robots) {
+      if (robot.health <= 0) {
+        robot.respawn -= delta;
+        if (robot.respawn <= 0) {
+          robot.health = maxRobotHealth;
+          robot.fireTimer = 2;
+        }
+        continue;
+      }
+      if (!robot.shooter) continue;
+      robot.fireTimer -= delta;
+      if (robot.fireTimer > 0) continue;
+      const dx = player.x - robot.x;
+      const dy = player.y - robot.y;
+      const length = Math.hypot(dx, dy);
+      if (length > 0) {
+        enemyProjectiles.push({ x: robot.x, y: robot.y, dx: dx / length, dy: dy / length, remaining: 650 });
+      }
+      robot.fireTimer = 2;
+    }
+  }
+
+  function updateProjectiles(delta) {
+    for (let index = projectiles.length - 1; index >= 0; index--) {
+      const shot = projectiles[index];
+      let distance = Math.min(shot.attack.speed * delta, shot.remaining);
+      let blocked = false;
+      while (distance > 0) {
+        const step = Math.min(distance, 4);
+        shot.travelled += step;
+        const sway = shot.character === 'null'
+          ? Math.sin(shot.travelled * Math.PI * 2 / 80) * 12 * Math.min(1, shot.travelled / 20)
+          : 0;
+        shot.x = shot.originX + shot.dx * shot.travelled - shot.dy * sway;
+        shot.y = shot.originY + shot.dy * shot.travelled + shot.dx * sway;
+        shot.remaining -= step;
+        distance -= step;
+        blocked = shot.x < 0 || shot.y < 0 || shot.x > canvas.width || shot.y > canvas.height ||
+          hitsObstacle(shot.x, shot.y, shot.attack.radius);
+        if (!blocked) {
+          const robot = robots.find(item => item.health > 0 &&
+            Math.hypot(shot.x - item.x, shot.y - item.y) <= 20 + shot.attack.radius);
+          if (robot) {
+            const damage = shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250;
+            robot.health = Math.max(0, robot.health - damage);
+            if (!shot.ultimate) {
+              const required = shot.character === 'null' ? 5 : 6;
+              ultimateCharge = Math.min(required, ultimateCharge + 1);
+            }
+            if (!robot.health) robot.respawn = 3;
+            blocked = true;
+          }
+        }
+        if (blocked) break;
+      }
+      if (blocked || shot.remaining <= 0) projectiles.splice(index, 1);
+    }
+  }
+
+  function drawProjectiles() {
+    for (const shot of projectiles) {
+      if (shot.character === 'null') {
+        context.beginPath();
+        context.strokeStyle = '#ff454580';
+        context.lineWidth = 5;
+        context.moveTo(shot.x - shot.dx * 14, shot.y - shot.dy * 14);
+        context.lineTo(shot.x, shot.y);
+        context.stroke();
+        context.beginPath();
+        context.fillStyle = '#ff3030';
+        context.arc(shot.x, shot.y, shot.attack.radius, 0, Math.PI * 2);
+        context.fill();
+        continue;
+      }
+      context.beginPath();
+      context.fillStyle = '#42bfff';
+      context.arc(shot.x, shot.y, steveAttack.radius, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.fillStyle = '#d5f7ff';
+      context.arc(shot.x - 2, shot.y - 2, 3, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function drawZones() {
+    for (const zone of zones) {
+      context.beginPath();
+      context.fillStyle = '#ff292936';
+      context.strokeStyle = '#ff4545';
+      context.lineWidth = 3;
+      context.arc(zone.x, zone.y, 70, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#ff6565';
+      for (let index = 0; index < 12; index++) {
+        const angle = index * Math.PI / 6 + zone.elapsed;
+        const x = zone.x + Math.cos(angle) * 65;
+        const y = zone.y + Math.sin(angle) * 65;
+        context.fillRect(x - 2, y - 2, 5, 5);
+      }
+    }
+    context.fillStyle = '#fff';
+    context.font = 'bold 16px system-ui';
+    context.textAlign = 'left';
+    const name = character === 'null' ? 'Null' : 'Steve';
+    const required = character === 'null' ? 5 : 6;
+    context.fillText('Ulti ' + name + ': ' + ultimateCharge + '/' + required + ' · Q', 16, canvas.height - 16);
+  }
+
+  function updateEnemyProjectiles(delta) {
+    for (let index = enemyProjectiles.length - 1; index >= 0; index--) {
+      const shot = enemyProjectiles[index];
+      let distance = Math.min(220 * delta, shot.remaining);
+      let hit = false;
+      while (distance > 0) {
+        const step = Math.min(distance, 4);
+        shot.x += shot.dx * step;
+        shot.y += shot.dy * step;
+        shot.remaining -= step;
+        distance -= step;
+        hit = hitsObstacle(shot.x, shot.y, 6) ||
+          shot.x < 0 || shot.y < 0 || shot.x > canvas.width || shot.y > canvas.height;
+        if (hit) break;
+        if (Math.hypot(shot.x - player.x, shot.y - player.y) <= player.radius + 6) {
+          health = Math.max(0, health - 150);
+          timeSinceDamage = 0;
+          hit = true;
+          break;
+        }
+      }
+      if (hit || shot.remaining <= 0) enemyProjectiles.splice(index, 1);
+    }
+    if (health === 0) {
+      health = maxPlayerHealth;
+      timeSinceDamage = 0;
+      ammo = 3;
+      reloadProgress = 0;
+      player.x = 480;
+      player.y = 270;
+      enemyProjectiles.length = 0;
+    }
+  }
+
+  function drawHealth(x, y, current, maximum, width) {
+    context.fillStyle = '#131a28';
+    context.fillRect(x - width / 2 - 2, y - 2, width + 4, 10);
+    context.fillStyle = '#e65353';
+    context.fillRect(x - width / 2, y, width, 6);
+    context.fillStyle = '#5de478';
+    context.fillRect(x - width / 2, y, width * current / maximum, 6);
+    context.font = 'bold 12px system-ui';
+    context.textAlign = 'center';
+    context.lineWidth = 3;
+    context.strokeStyle = '#131a28';
+    context.strokeText(String(Math.ceil(current)), x, y - 4);
+    context.fillStyle = 'white';
+    context.fillText(String(Math.ceil(current)), x, y - 4);
+  }
+
+  function drawRobots() {
+    for (const robot of robots) {
+      if (robot.health <= 0) continue;
+      const { x, y } = robot;
+      context.fillStyle = '#171d2d';
+      context.fillRect(x - 16, y + 8, 12, 14);
+      context.fillRect(x + 4, y + 8, 12, 14);
+      context.fillStyle = '#657389';
+      context.fillRect(x - 12, y - 5, 24, 22);
+      context.fillRect(x - 21, y, 8, 14);
+      context.fillRect(x + 13, y, 8, 14);
+      context.fillStyle = '#171d2d';
+      context.fillRect(x - 20, y - 25, 40, 23);
+      context.fillStyle = '#8d9cb2';
+      context.fillRect(x - 18, y - 23, 36, 4);
+      context.fillStyle = '#ff5757';
+      context.fillRect(x - 12, y - 15, 8, 4);
+      context.fillRect(x + 4, y - 15, 8, 4);
+      drawHealth(x, y - 39, robot.health, maxRobotHealth, 52);
+    }
+  }
+
+  function drawPlayerStatus() {
+    const statusY = Math.max(19, player.y - 54);
+    drawHealth(player.x, statusY, health, maxPlayerHealth, 64);
+    for (let index = 0; index < 3; index++) {
+      const x = player.x - 19 + index * 14;
+      const y = statusY + 10;
+      const fraction = index < ammo ? 1 : index === ammo ? reloadProgress / reloadSeconds : 0;
+      context.fillStyle = '#182031';
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(x + 12, y);
+      context.lineTo(x + 10, y + 9);
+      context.lineTo(x + 2, y + 9);
+      context.closePath();
+      context.fill();
+      context.save();
+      context.clip();
+      context.fillStyle = '#ffce55';
+      context.fillRect(x + 1, y + 8 - 7 * fraction, 10, 7 * fraction);
+      context.restore();
+    }
+  }
+
+  function drawEnemyProjectiles() {
+    for (const shot of enemyProjectiles) {
+      context.beginPath();
+      context.fillStyle = '#ff4545';
+      context.arc(shot.x, shot.y, 6, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function tick(timestamp) {
+    if (!active) return;
+    const delta = lastTime ? Math.min((timestamp - lastTime) / 1000, 0.05) : 0;
+    lastTime = timestamp;
+    movePlayer(delta);
+    updateReload(delta);
+    updateHealing(delta);
+    updateRobots(delta);
+    updateProjectiles(delta);
+    updateZones(delta);
+    updateEnemyProjectiles(delta);
+    drawMap();
+    drawRobots();
+    drawAim();
+    drawPlayer(context, character, player.x, player.y, timestamp);
+    drawProjectiles();
+    drawZones();
+    drawEnemyProjectiles();
+    drawPlayerStatus();
+    frame = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('keydown', event => {
+    if (active && event.code === 'KeyQ' && !event.repeat) {
+      event.preventDefault();
+      useUltimate();
+    }
+    if (active && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) {
+      event.preventDefault();
+      if (!event.repeat) keys.add(event.code);
+    }
+  });
+  window.addEventListener('keyup', event => keys.delete(event.code));
+  window.addEventListener('blur', () => keys.clear());
+  document.addEventListener('visibilitychange', () => {
+    keys.clear();
+    lastTime = 0;
+  });
+  function updatePointer(event) {
+    const bounds = canvas.getBoundingClientRect();
+    pointer.x = (event.clientX - bounds.left) * canvas.width / bounds.width;
+    pointer.y = (event.clientY - bounds.top) * canvas.height / bounds.height;
+  }
+  canvas.addEventListener('pointermove', updatePointer);
+  canvas.addEventListener('pointerdown', event => {
+    updatePointer(event);
+    if (active && event.button === 0) {
+      fireAttack();
+    }
+    if (event.button === 2) {
+      event.preventDefault();
+    }
+  });
+  canvas.addEventListener('contextmenu', event => {
+    event.preventDefault();
+  });
+  canvas.addEventListener('pointerleave', () => keys.clear());
+
+  return {
+    start(selectedCharacter, mapTheme) {
+      if (active) return;
+      character = selectedCharacter;
+      theme = mapTheme;
+      player.x = 480;
+      player.y = 270;
+      pointer.x = 600;
+      pointer.y = 270;
+      lastTime = 0;
+      lastShot = -Infinity;
+      projectiles.length = 0;
+      zones.length = 0;
+      ultimateCharge = 0;
+      enemyProjectiles.length = 0;
+      health = maxPlayerHealth;
+      timeSinceDamage = 0;
+      ammo = 3;
+      reloadProgress = 0;
+      resetRobots();
+      active = true;
+      frame = requestAnimationFrame(tick);
+    },
+    stop() {
+      active = false;
+      cancelAnimationFrame(frame);
+      keys.clear();
+      projectiles.length = 0;
+      zones.length = 0;
+      enemyProjectiles.length = 0;
+    }
+  };
+}

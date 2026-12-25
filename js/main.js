@@ -277,3 +277,104 @@ chooseButton.addEventListener('click', () => {
   updateHome(0);
   charactersButton.focus();
 });
+
+const mapChoices = [
+  { id: 'campo-cristal', mode: 'training', name: 'Campo de cristal', theme: 'crystal' },
+  { id: 'estadio-neon', mode: 'training', name: 'Estadio neón', theme: 'orange' },
+  { id: 'paso-de-cuarzo', mode: 'knockout', name: 'Paso de cuarzo', theme: 'crystal' }
+];
+
+const mapModes = {
+  training: { label: 'Entrenamiento', options: document.querySelector('#training-maps') },
+  knockout: { label: 'Noqueo', options: document.querySelector('#knockout-maps') }
+};
+const mapBar = document.querySelector('#map-bar');
+const mapBarLabel = document.querySelector('#map-bar-label');
+const mapStatus = document.querySelector('#map-status');
+const mapDialog = document.querySelector('#map-dialog');
+const closeMapDialog = document.querySelector('#close-map-dialog');
+let selectedMap = null;
+
+function selectMap(map) {
+  selectedMap = map;
+  mapBarLabel.textContent = mapModes[map.mode].label + ' · ' + map.name;
+  mapBar.dataset.theme = map.theme;
+  mapStatus.textContent = '';
+}
+
+try {
+  const savedMap = localStorage.getItem('selectedMap');
+  const matchingMap = mapChoices.find(map => map.id === savedMap);
+  if (matchingMap) {
+    selectMap(matchingMap);
+  }
+} catch {
+  // La selección seguirá disponible durante esta sesión.
+}
+
+for (const map of mapChoices) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'menu-button map-option';
+  button.textContent = map.name;
+  if (map.mode === 'knockout') {
+    const status = document.createElement('small');
+    status.textContent = 'Partida en preparación';
+    button.append(status);
+  }
+  button.addEventListener('click', () => {
+    selectMap(map);
+    try {
+      localStorage.setItem('selectedMap', selectedMap.id);
+    } catch {
+      // El navegador puede impedir el acceso al almacenamiento local.
+    }
+    mapDialog.close();
+  });
+  mapModes[map.mode].options.append(button);
+}
+
+mapBar.addEventListener('click', () => mapDialog.showModal());
+closeMapDialog.addEventListener('click', () => mapDialog.close());
+
+const practiceScreen = document.querySelector('#practice-screen');
+const playButton = document.querySelector('#play-button');
+const practiceBack = document.querySelector('#practice-back');
+const practiceCanvas = document.querySelector('#practice-canvas');
+const playerImage = document.createElement('canvas');
+playerImage.width = 100;
+playerImage.height = 150;
+const playerContext = playerImage.getContext('2d');
+
+const practiceArena = createPracticeArena(practiceCanvas, (target, character, x, y, timestamp) => {
+  const time = reducedMotion.matches ? 0 : timestamp;
+  if (character === 'steve') drawSteve(time);
+  renderAvatar(playerContext, character, 100, 150, time);
+  target.drawImage(playerImage, x - 18, y - 33, 36, 54);
+});
+
+playButton.addEventListener('click', () => {
+  if (selectedMap?.mode === 'knockout') {
+    mapStatus.textContent = 'La partida de Noqueo en Paso de cuarzo está en preparación.';
+    return;
+  }
+  if (!selectedMap) {
+    selectMap(mapChoices[0]);
+    try {
+      localStorage.setItem('selectedMap', selectedMap.id);
+    } catch {
+      // La selección seguirá disponible durante esta sesión.
+    }
+  }
+  homeScreen.hidden = true;
+  practiceScreen.hidden = false;
+  practiceArena.start(selectedCharacter, selectedMap.theme);
+  document.querySelector('#practice-title').focus();
+});
+
+practiceBack.addEventListener('click', () => {
+  practiceArena.stop();
+  practiceScreen.hidden = true;
+  homeScreen.hidden = false;
+  playButton.focus();
+});
