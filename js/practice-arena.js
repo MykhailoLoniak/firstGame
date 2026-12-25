@@ -1,8 +1,10 @@
 // La arena de prueba se encarga del movimiento y de la puntería.
-function createPracticeArena(canvas, drawPlayer) {
+function createPracticeArena(canvas, drawPlayer, onFinished) {
   const context = canvas.getContext('2d');
   const keys = new Set();
   const player = { x: 480, y: 270, radius: 15 };
+  const knockout = createKnockout();
+  let matchMode = false;
   const pointer = { x: 600, y: 270 };
   const projectiles = [];
   const enemyProjectiles = [];
@@ -14,7 +16,7 @@ function createPracticeArena(canvas, drawPlayer) {
   const maxRobotHealth = 1000;
   const reloadSeconds = 1.5;
   const healingDelay = 3;
-  const healingPerSecond = 600;
+  const healingPerSecond = 400;
   const robots = [
     { x: 700, y: 270, shooter: true },
     { x: 320, y: 350, shooter: false },
@@ -30,6 +32,17 @@ function createPracticeArena(canvas, drawPlayer) {
   let theme = 'crystal';
   let character = 'steve';
   let lastShot = -Infinity;
+  let stats;
+
+  function damageTarget(target, damage) {
+    const actual = Math.min(target.health, damage);
+    target.health -= actual;
+    target.timeSinceDamage = 0;
+    if (matchMode) {
+      stats.damageDealt += actual;
+      if (target.health === 0) stats.kills++;
+    }
+  }
 
   function resetRobots() {
     for (const robot of robots) {
@@ -47,11 +60,16 @@ function createPracticeArena(canvas, drawPlayer) {
     });
   }
 
-  const obstacles = [
+  const practiceObstacles = [
     { x: 220, y: 140, width: 90, height: 45 },
     { x: 650, y: 355, width: 90, height: 45 },
     { x: 420, y: 100, width: 120, height: 30 }
   ];
+  let obstacles = practiceObstacles;
+
+  function targets() {
+    return matchMode ? knockout.bots.filter(bot => bot.team === 1) : robots;
+  }
 
   function canMove(x, y) {
     const radius = player.radius;
@@ -159,9 +177,11 @@ function createPracticeArena(canvas, drawPlayer) {
     });
     ammo--;
     lastShot = now;
+    timeSinceDamage = 0;
   }
 
   function useUltimate() {
+    if (matchMode && (!knockout.isPlaying() || health <= 0)) return;
     const required = character === 'null' ? 5 : 6;
     if (ultimateCharge < required) return;
     const dx = pointer.x - player.x;
@@ -183,6 +203,7 @@ function createPracticeArena(canvas, drawPlayer) {
       }
     }
     ultimateCharge = 0;
+    timeSinceDamage = 0;
   }
 
   function updateZones(delta) {
@@ -191,10 +212,10 @@ function createPracticeArena(canvas, drawPlayer) {
       zone.elapsed += delta;
       while (zone.ticks < 4 && zone.elapsed + 0.000001 >= (zone.ticks + 1) * 0.6) {
         zone.ticks++;
-        for (const robot of robots) {
+        for (const robot of targets()) {
           if (robot.health <= 0) continue;
           if (Math.hypot(robot.x - zone.x, robot.y - zone.y) <= 70 + 20) {
-            robot.health = Math.max(0, robot.health - 120);
+            damageTarget(robot, 120);
             if (!robot.health) robot.respawn = 3;
           }
         }
@@ -221,7 +242,9 @@ function createPracticeArena(canvas, drawPlayer) {
     timeSinceDamage += delta;
     const healingTime = Math.max(0, timeSinceDamage - healingDelay) -
       Math.max(0, previousTime - healingDelay);
+    const previousHealth = health;
     health = Math.min(maxPlayerHealth, health + healingPerSecond * healingTime);
+    if (matchMode) stats.healing += health - previousHealth;
   }
 
   function updateRobots(delta) {
@@ -265,16 +288,16 @@ function createPracticeArena(canvas, drawPlayer) {
         blocked = shot.x < 0 || shot.y < 0 || shot.x > canvas.width || shot.y > canvas.height ||
           hitsObstacle(shot.x, shot.y, shot.attack.radius);
         if (!blocked) {
-          const robot = robots.find(item => item.health > 0 &&
+          const robot = targets().find(item => item.health > 0 &&
             Math.hypot(shot.x - item.x, shot.y - item.y) <= 20 + shot.attack.radius);
           if (robot) {
             const damage = shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250;
-            robot.health = Math.max(0, robot.health - damage);
+            damageTarget(robot, damage);
             if (!shot.ultimate) {
               const required = shot.character === 'null' ? 5 : 6;
               ultimateCharge = Math.min(required, ultimateCharge + 1);
             }
-            if (!robot.health) robot.respawn = 3;
+            if (!robot.health && !matchMode) robot.respawn = 3;
             blocked = true;
           }
         }
@@ -443,21 +466,66 @@ function createPracticeArena(canvas, drawPlayer) {
     if (!active) return;
     const delta = lastTime ? Math.min((timestamp - lastTime) / 1000, 0.05) : 0;
     lastTime = timestamp;
-    movePlayer(delta);
-    updateReload(delta);
-    updateHealing(delta);
-    updateRobots(delta);
-    updateProjectiles(delta);
-    updateZones(delta);
-    updateEnemyProjectiles(delta);
+    if (matchMode) {
+      if (knockout.isPlaying()) {
+        if (health > 0) {
+          movePlayer(delta);
+          updateReload(delta);
+          updateHealing(delta);
+        }
+        updateProjectiles(delta);
+        updateZones(delta);
+      }
+      const newRound = knockout.update(delta, player, health, canMove, hitsObstacle, damage => {
+        const actual = Math.min(health, damage);
+        stats.damageReceived += actual;
+        health = Math.max(0, health - damage);
+        if (health === 0 && actual > 0) stats.deaths++;
+        timeSinceDamage = 0;
+      });
+      if (knockout.isFinished()) {
+        active = false;
+        keys.clear();
+        onFinished({ ...knockout.getResult(), ...stats });
+        return;
+      }
+      if (newRound) {
+        health = maxPlayerHealth;
+        timeSinceDamage = 0;
+        ammo = 3;
+        reloadProgress = 0;
+        ultimateCharge = 0;
+        projectiles.length = 0;
+        zones.length = 0;
+        keys.clear();
+      }
+    } else {
+      movePlayer(delta);
+      updateReload(delta);
+      updateHealing(delta);
+      updateRobots(delta);
+      updateProjectiles(delta);
+      updateZones(delta);
+      updateEnemyProjectiles(delta);
+    }
     drawMap();
-    drawRobots();
-    drawAim();
-    drawPlayer(context, character, player.x, player.y, timestamp);
+    if (matchMode) knockout.draw(context, drawPlayer, timestamp);
+    else drawRobots();
+    if (!matchMode || health > 0) {
+      drawAim();
+      if (matchMode) {
+        context.beginPath();
+        context.strokeStyle = '#55ef72';
+        context.lineWidth = 4;
+        context.arc(player.x, player.y + 8, 21, 0, Math.PI * 2);
+        context.stroke();
+      }
+      drawPlayer(context, character, player.x, player.y, timestamp);
+    }
     drawProjectiles();
     drawZones();
     drawEnemyProjectiles();
-    drawPlayerStatus();
+    if (!matchMode || health > 0) drawPlayerStatus();
     frame = requestAnimationFrame(tick);
   }
 
@@ -485,7 +553,7 @@ function createPracticeArena(canvas, drawPlayer) {
   canvas.addEventListener('pointermove', updatePointer);
   canvas.addEventListener('pointerdown', event => {
     updatePointer(event);
-    if (active && event.button === 0) {
+    if (active && event.button === 0 && (!matchMode || (knockout.isPlaying() && health > 0))) {
       fireAttack();
     }
     if (event.button === 2) {
@@ -498,10 +566,13 @@ function createPracticeArena(canvas, drawPlayer) {
   canvas.addEventListener('pointerleave', () => keys.clear());
 
   return {
-    start(selectedCharacter, mapTheme) {
+    start(selectedCharacter, mapTheme, mode = 'training') {
       if (active) return;
       character = selectedCharacter;
       theme = mapTheme;
+      matchMode = mode === 'knockout';
+      stats = { damageDealt: 0, damageReceived: 0, healing: 0, deaths: 0, kills: 0 };
+      obstacles = matchMode ? knockout.obstacles : practiceObstacles;
       player.x = 480;
       player.y = 270;
       pointer.x = 600;
@@ -517,6 +588,7 @@ function createPracticeArena(canvas, drawPlayer) {
       ammo = 3;
       reloadProgress = 0;
       resetRobots();
+      if (matchMode) knockout.start(player);
       active = true;
       frame = requestAnimationFrame(tick);
     },

@@ -151,6 +151,40 @@ canvas {
   font-size: 1rem;
 }
 
+#results-screen {
+  max-width: 520px;
+  margin: 8vh auto;
+}
+
+#results-screen[data-outcome="victory"] h1 {
+  color: #5de478;
+}
+
+#results-screen[data-outcome="defeat"] h1 {
+  color: #ff6565;
+}
+
+.results-stats {
+  padding: 18px 24px;
+  border: 2px solid #399ccf;
+  border-radius: 16px;
+  background: #243650;
+  text-align: left;
+}
+
+.results-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ffffff25;
+}
+
+.results-stats dd {
+  margin: 0;
+  font-weight: bold;
+}
+
 .character-description {
   max-width: 500px;
   margin: 20px auto;

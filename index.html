@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Моя 2D-гра</title>
   <link rel="stylesheet" href="css/styles.css">
+  <script src="js/knockout.js" defer></script>
   <script src="js/practice-arena.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
@@ -69,6 +70,18 @@
       <p>W, A, S, D para moverte · Ratón para apuntar · Clic izquierdo para disparar · Q para la ulti</p>
       <canvas id="practice-canvas" width="960" height="540" aria-label="Arena de prueba"></canvas>
       <button id="practice-back" class="menu-button" type="button">Volver</button>
+    </section>
+    <section id="results-screen" hidden>
+      <h1 id="results-title" tabindex="-1"></h1>
+      <p id="results-score"></p>
+      <dl class="results-stats">
+        <div><dt>Daño realizado</dt><dd id="stat-dealt"></dd></div>
+        <div><dt>Daño recibido</dt><dd id="stat-received"></dd></div>
+        <div><dt>Vida recuperada</dt><dd id="stat-healing"></dd></div>
+        <div><dt>Muertes</dt><dd id="stat-deaths"></dd></div>
+        <div><dt>Eliminaciones</dt><dd id="stat-kills"></dd></div>
+      </dl>
+      <button id="results-back" class="menu-button play-button" type="button">Volver al menú</button>
     </section>
   </main>
 </body>

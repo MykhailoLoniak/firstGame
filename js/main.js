@@ -317,11 +317,6 @@ for (const map of mapChoices) {
   button.type = 'button';
   button.className = 'menu-button map-option';
   button.textContent = map.name;
-  if (map.mode === 'knockout') {
-    const status = document.createElement('small');
-    status.textContent = 'Partida en preparación';
-    button.append(status);
-  }
   button.addEventListener('click', () => {
     selectMap(map);
     try {
@@ -345,19 +340,39 @@ const playerImage = document.createElement('canvas');
 playerImage.width = 100;
 playerImage.height = 150;
 const playerContext = playerImage.getContext('2d');
+const resultsScreen = document.querySelector('#results-screen');
+const resultsTitle = document.querySelector('#results-title');
 
 const practiceArena = createPracticeArena(practiceCanvas, (target, character, x, y, timestamp) => {
   const time = reducedMotion.matches ? 0 : timestamp;
   if (character === 'steve') drawSteve(time);
   renderAvatar(playerContext, character, 100, 150, time);
   target.drawImage(playerImage, x - 18, y - 33, 36, 54);
+}, result => {
+  practiceScreen.hidden = true;
+  resultsScreen.hidden = false;
+  resultsScreen.dataset.outcome = result.victory ? 'victory' : 'defeat';
+  resultsTitle.textContent = result.victory ? 'Victoria' : 'Derrota';
+  document.querySelector('#results-score').textContent = 'Noqueo · ' + result.score.join(' — ');
+  for (const [id, value] of [
+    ['stat-dealt', result.damageDealt],
+    ['stat-received', result.damageReceived],
+    ['stat-healing', result.healing],
+    ['stat-deaths', result.deaths],
+    ['stat-kills', result.kills]
+  ]) {
+    document.getElementById(id).textContent = String(Math.round(value));
+  }
+  resultsTitle.focus();
+});
+
+document.querySelector('#results-back').addEventListener('click', () => {
+  resultsScreen.hidden = true;
+  homeScreen.hidden = false;
+  playButton.focus();
 });
 
 playButton.addEventListener('click', () => {
-  if (selectedMap?.mode === 'knockout') {
-    mapStatus.textContent = 'La partida de Noqueo en Paso de cuarzo está en preparación.';
-    return;
-  }
   if (!selectedMap) {
     selectMap(mapChoices[0]);
     try {
@@ -368,7 +383,9 @@ playButton.addEventListener('click', () => {
   }
   homeScreen.hidden = true;
   practiceScreen.hidden = false;
-  practiceArena.start(selectedCharacter, selectedMap.theme);
+  document.querySelector('#practice-title').textContent =
+    selectedMap.mode === 'knockout' ? 'Noqueo · Paso de cuarzo' : 'Arena de prueba';
+  practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode);
   document.querySelector('#practice-title').focus();
 });
 
