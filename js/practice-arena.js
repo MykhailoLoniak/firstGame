@@ -113,18 +113,19 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     ballTeams.reset();
   }
 
-  function shootBall(targetX, targetY) {
+  function shootBall(targetX, targetY, speed = 510) {
     ball.x = ball.holder.x;
     ball.y = ball.holder.y;
     const dx = targetX - ball.x;
     const dy = targetY - ball.y;
     const distance = Math.hypot(dx, dy);
-    if (!distance) return;
+    if (!distance) return false;
     ball.holder = null;
     ball.passer = null;
     ball.pickupDelay = 0.18;
-    ball.vx = dx / distance * 510;
-    ball.vy = dy / distance * 510;
+    ball.vx = dx / distance * speed;
+    ball.vy = dy / distance * speed;
+    return true;
   }
 
   function passBall(receiver) {
@@ -455,7 +456,9 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     const dx = pointer.x - player.x;
     const dy = pointer.y - player.y;
     const distance = Math.hypot(dx, dy);
-    if (character === 'null') {
+    if (ballMode && ball.holder === player) {
+      if (!shootBall(pointer.x, pointer.y, 710)) return;
+    } else if (character === 'null') {
       const scale = distance > 260 ? 260 / distance : 1;
       zones.push({ x: player.x + dx * scale, y: player.y + dy * scale, elapsed: 0, ticks: 0 });
     } else {

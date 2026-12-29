@@ -437,7 +437,7 @@ playButton.addEventListener('click', () => {
   homeScreen.hidden = true;
   practiceScreen.hidden = false;
   document.querySelector('#practice-controls').textContent = selectedMap.mode === 'ball'
-    ? 'WASD para moverte · Ratón para apuntar · Clic izquierdo para disparar o chutar · E para pasar a un aliado'
+    ? 'WASD para moverte · Ratón para apuntar · Clic izquierdo para disparar o chutar · E para pasar · Q para la ulti o el chute potente'
     : 'W, A, S, D para moverte · Ratón para apuntar · Clic izquierdo para disparar · Q para la ulti';
   document.querySelector('#practice-title').textContent =
     selectedMap.mode === 'training' ? 'Arena de prueba' :
