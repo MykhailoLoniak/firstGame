@@ -8,6 +8,7 @@
   <script src="js/knockout.js" defer></script>
   <script src="js/ball-bots.js" defer></script>
   <script src="js/practice-arena.js" defer></script>
+  <script src="js/progression.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -34,6 +35,11 @@
         </form>
       </dialog>
       <h1>Mi juego 2D</h1>
+      <div class="wallet" aria-label="Recursos del jugador" role="status">
+        <span>🪙 Monedas <strong id="wallet-coins">0</strong></span>
+        <span>⚡ Puntos de fuerza <strong id="wallet-power">0</strong></span>
+        <span>🏆 Copas <strong id="wallet-trophies">0</strong></span>
+      </div>
       <canvas id="arena" width="640" height="360" aria-label="Steve, personaje inicial">
         Tu navegador no admite Canvas.
       </canvas>

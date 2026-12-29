@@ -395,6 +395,16 @@ playerImage.height = 150;
 const playerContext = playerImage.getContext('2d');
 const resultsScreen = document.querySelector('#results-screen');
 const resultsTitle = document.querySelector('#results-title');
+const progression = createProgression(localStorage);
+
+function renderBalance() {
+  const balance = progression.getBalance();
+  document.querySelector('#wallet-coins').textContent = balance.coins;
+  document.querySelector('#wallet-power').textContent = balance.powerPoints;
+  document.querySelector('#wallet-trophies').textContent = balance.trophies;
+}
+
+renderBalance();
 
 const practiceArena = createPracticeArena(practiceCanvas, (target, character, x, y, timestamp) => {
   const time = reducedMotion.matches ? 0 : timestamp;
@@ -402,6 +412,8 @@ const practiceArena = createPracticeArena(practiceCanvas, (target, character, x,
   renderAvatar(playerContext, character, 100, 150, time);
   target.drawImage(playerImage, x - 18, y - 33, 36, 54);
 }, result => {
+  progression.finishMatch(result.victory);
+  renderBalance();
   practiceScreen.hidden = true;
   resultsScreen.hidden = false;
   resultsScreen.dataset.outcome = result.victory ? 'victory' : 'defeat';

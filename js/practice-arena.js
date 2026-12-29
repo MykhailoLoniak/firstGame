@@ -165,7 +165,13 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       if (Math.abs(goalY - canvas.height / 2) <= goalHalfHeight - ballRadius) {
         ballScore[team]++;
         resetBall();
+        health = maxPlayerHealth;
+        timeSinceDamage = 0;
+        playerRespawn = 0;
+        ammo = 3;
+        reloadProgress = 0;
         projectiles.length = 0;
+        enemyProjectiles.length = 0;
         zones.length = 0;
         return true;
       }
@@ -798,7 +804,6 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
         timeSinceDamage = 0;
         ammo = 3;
         reloadProgress = 0;
-        ultimateCharge = 0;
         projectiles.length = 0;
         zones.length = 0;
         keys.clear();
