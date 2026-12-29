@@ -5,6 +5,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   const player = { x: 480, y: 270, radius: 15 };
   const knockout = createKnockout();
   let matchMode = false;
+  let ballMode = false;
   const pointer = { x: 600, y: 270 };
   const projectiles = [];
   const enemyProjectiles = [];
@@ -68,7 +69,52 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   let obstacles = practiceObstacles;
 
   function targets() {
+    if (ballMode) return [];
     return matchMode ? knockout.bots.filter(bot => bot.team === 1) : robots;
+  }
+
+  function drawBallField() {
+    const { width, height } = canvas;
+    const centerX = width / 2;
+    const centerY = height / 2;
+    context.fillStyle = '#9b4925';
+    context.fillRect(0, 0, width, height);
+    for (let x = 0; x < width; x += 160) {
+      context.fillStyle = '#b65b30';
+      context.fillRect(x, 0, 80, height);
+    }
+
+    context.strokeStyle = '#ffe3b5';
+    context.lineWidth = 3;
+    context.strokeRect(44, 32, width - 88, height - 64);
+    context.beginPath();
+    context.moveTo(centerX, 32);
+    context.lineTo(centerX, height - 32);
+    context.stroke();
+    context.beginPath();
+    context.arc(centerX, centerY, 62, 0, Math.PI * 2);
+    context.stroke();
+    for (const [x, color] of [[12, '#64ccff'], [width - 44, '#ff8177']]) {
+      context.fillStyle = '#352132';
+      context.fillRect(x, centerY - 66, 32, 132);
+      context.strokeStyle = color;
+      context.strokeRect(x, centerY - 66, 32, 132);
+      for (let y = centerY - 54; y < centerY + 66; y += 12) {
+        context.fillStyle = color;
+        context.fillRect(x + 2, y, 28, 1);
+      }
+    }
+
+    context.beginPath();
+    context.fillStyle = '#fff9e9';
+    context.strokeStyle = '#28243a';
+    context.arc(centerX, centerY, 13, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.fillStyle = '#28243a';
+    context.arc(centerX, centerY, 5, 0, Math.PI * 2);
+    context.fill();
   }
 
   function canMove(x, y) {
@@ -503,14 +549,15 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       movePlayer(delta);
       updateReload(delta);
       updateHealing(delta);
-      updateRobots(delta);
+      if (!ballMode) updateRobots(delta);
       updateProjectiles(delta);
       updateZones(delta);
       updateEnemyProjectiles(delta);
     }
-    drawMap();
+    if (ballMode) drawBallField();
+    else drawMap();
     if (matchMode) knockout.draw(context, drawPlayer, timestamp);
-    else drawRobots();
+    else if (!ballMode) drawRobots();
     if (!matchMode || health > 0) {
       drawAim();
       if (matchMode) {
@@ -572,8 +619,9 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       theme = mapTheme;
       matchMode = mode === 'knockout';
       stats = { damageDealt: 0, damageReceived: 0, healing: 0, deaths: 0, kills: 0 };
-      obstacles = matchMode ? knockout.obstacles : practiceObstacles;
-      player.x = 480;
+      ballMode = mode === 'ball';
+      obstacles = matchMode ? knockout.obstacles : ballMode ? [] : practiceObstacles;
+      player.x = ballMode ? canvas.width / 4 : 480;
       player.y = 270;
       pointer.x = 600;
       pointer.y = 270;

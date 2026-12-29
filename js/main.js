@@ -281,12 +281,14 @@ chooseButton.addEventListener('click', () => {
 const mapChoices = [
   { id: 'campo-cristal', mode: 'training', name: 'Campo de cristal', theme: 'crystal' },
   { id: 'estadio-neon', mode: 'training', name: 'Estadio neón', theme: 'orange' },
-  { id: 'paso-de-cuarzo', mode: 'knockout', name: 'Paso de cuarzo', theme: 'crystal' }
+  { id: 'paso-de-cuarzo', mode: 'knockout', name: 'Paso de cuarzo', theme: 'crystal' },
+  { id: 'estadio-neon-ball', mode: 'ball', name: 'Estadio neón', theme: 'orange' }
 ];
 
 const mapModes = {
   training: { label: 'Entrenamiento', options: document.querySelector('#training-maps') },
-  knockout: { label: 'Noqueo', options: document.querySelector('#knockout-maps') }
+  knockout: { label: 'Noqueo', options: document.querySelector('#knockout-maps') },
+  ball: { label: 'Brawl Ball', options: document.querySelector('#ball-maps') }
 };
 const mapBar = document.querySelector('#map-bar');
 const mapBarLabel = document.querySelector('#map-bar-label');
@@ -384,7 +386,8 @@ playButton.addEventListener('click', () => {
   homeScreen.hidden = true;
   practiceScreen.hidden = false;
   document.querySelector('#practice-title').textContent =
-    selectedMap.mode === 'knockout' ? 'Noqueo · Paso de cuarzo' : 'Arena de prueba';
+    selectedMap.mode === 'training' ? 'Arena de prueba' :
+      mapModes[selectedMap.mode].label + ' · ' + selectedMap.name;
   practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode);
   document.querySelector('#practice-title').focus();
 });
