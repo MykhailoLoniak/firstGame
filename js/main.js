@@ -355,7 +355,7 @@ const practiceArena = createPracticeArena(practiceCanvas, (target, character, x,
   resultsScreen.hidden = false;
   resultsScreen.dataset.outcome = result.victory ? 'victory' : 'defeat';
   resultsTitle.textContent = result.victory ? 'Victoria' : 'Derrota';
-  document.querySelector('#results-score').textContent = 'Noqueo · ' + result.score.join(' — ');
+  document.querySelector('#results-score').textContent = result.mode + ' · ' + result.score.join(' — ');
   for (const [id, value] of [
     ['stat-dealt', result.damageDealt],
     ['stat-received', result.damageReceived],
@@ -385,6 +385,9 @@ playButton.addEventListener('click', () => {
   }
   homeScreen.hidden = true;
   practiceScreen.hidden = false;
+  document.querySelector('#practice-controls').textContent = selectedMap.mode === 'ball'
+    ? 'WASD para moverte · Clic izquierdo para disparar o chutar si llevas el balón · Ratón para apuntar'
+    : 'W, A, S, D para moverte · Ratón para apuntar · Clic izquierdo para disparar · Q para la ulti';
   document.querySelector('#practice-title').textContent =
     selectedMap.mode === 'training' ? 'Arena de prueba' :
       mapModes[selectedMap.mode].label + ' · ' + selectedMap.name;

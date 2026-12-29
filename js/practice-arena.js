@@ -6,6 +6,16 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   const knockout = createKnockout();
   let matchMode = false;
   let ballMode = false;
+  const ball = { x: 0, y: 0, vx: 0, vy: 0, held: false, pickupDelay: 0 };
+  const ballScore = [0, 0];
+  const ballRadius = 13;
+  const goalHalfHeight = 66;
+  const goalLine = 44;
+  const ballBounce = 0.4;
+  const ballObstacles = [
+    { x: 345, y: 145, width: 70, height: 48 },
+    { x: 545, y: 347, width: 70, height: 48 }
+  ];
   const pointer = { x: 600, y: 270 };
   const projectiles = [];
   const enemyProjectiles = [];
@@ -73,6 +83,93 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     return matchMode ? knockout.bots.filter(bot => bot.team === 1) : robots;
   }
 
+  function resetBall() {
+    Object.assign(ball, { x: canvas.width / 2, y: canvas.height / 2, vx: 0, vy: 0, held: false, pickupDelay: 0 });
+    player.x = canvas.width / 4;
+    player.y = canvas.height / 2;
+  }
+
+  function shootBall() {
+    const dx = pointer.x - ball.x;
+    const dy = pointer.y - ball.y;
+    const distance = Math.hypot(dx, dy);
+    if (!distance) return;
+    ball.held = false;
+    ball.pickupDelay = 0.18;
+    ball.vx = dx / distance * 510;
+    ball.vy = dy / distance * 510;
+  }
+
+  function checkGoal(previousX, previousY) {
+    const rightLine = canvas.width - goalLine;
+    for (const [line, crossed, team] of [
+      [rightLine, previousX < rightLine && ball.x >= rightLine, 0],
+      [goalLine, previousX > goalLine && ball.x <= goalLine, 1]
+    ]) {
+      if (!crossed) continue;
+      const goalY = previousY + (ball.y - previousY) * (line - previousX) / (ball.x - previousX);
+      if (Math.abs(goalY - canvas.height / 2) <= goalHalfHeight - ballRadius) {
+        ballScore[team]++;
+        resetBall();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function advanceBall(delta) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(ball.vx, ball.vy) * delta / 4));
+    for (let step = 0; step < steps; step++) {
+      const { x, y } = ball;
+      const nextX = x + ball.vx * delta / steps;
+      const nextY = y + ball.vy * delta / steps;
+      if (hitsObstacle(nextX, y, ballRadius)) ball.vx *= -ballBounce;
+      else ball.x = nextX;
+      if (hitsObstacle(ball.x, nextY, ballRadius)) ball.vy *= -ballBounce;
+      else ball.y = nextY;
+      if (checkGoal(x, y)) return true;
+
+      const top = 32 + ballRadius;
+      const bottom = canvas.height - top;
+      if (ball.y < top || ball.y > bottom) {
+        ball.y = Math.max(top, Math.min(bottom, ball.y));
+        ball.vy *= -ballBounce;
+      }
+      if (Math.abs(ball.y - canvas.height / 2) > goalHalfHeight - ballRadius) {
+        const left = goalLine + ballRadius;
+        const right = canvas.width - left;
+        if (ball.x < left || ball.x > right) {
+          ball.x = Math.max(left, Math.min(right, ball.x));
+          ball.vx *= -ballBounce;
+        }
+      }
+    }
+    return false;
+  }
+
+  function updateBall(delta) {
+    if (ballScore.includes(2)) return;
+    if (ball.held) {
+      const { x, y } = ball;
+      ball.x = player.x;
+      ball.y = player.y;
+      checkGoal(x, y);
+      return;
+    }
+
+    ball.pickupDelay = Math.max(0, ball.pickupDelay - delta);
+    if (advanceBall(delta)) return;
+    const speed = Math.hypot(ball.vx, ball.vy);
+    const slowdown = speed ? Math.max(0, 1 - 420 * delta / speed) : 0;
+    ball.vx *= slowdown;
+    ball.vy *= slowdown;
+    if (ball.pickupDelay === 0 && Math.hypot(ball.x - player.x, ball.y - player.y) <= player.radius + ballRadius) {
+      ball.held = true;
+      ball.vx = 0;
+      ball.vy = 0;
+    }
+  }
+
   function drawBallField() {
     const { width, height } = canvas;
     const centerX = width / 2;
@@ -91,10 +188,16 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     context.moveTo(centerX, 32);
     context.lineTo(centerX, height - 32);
     context.stroke();
+    for (const obstacle of ballObstacles) {
+      context.fillStyle = '#713a19';
+      context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+      context.fillStyle = '#f5a441';
+      context.fillRect(obstacle.x + 3, obstacle.y + 3, obstacle.width - 6, obstacle.height - 9);
+    }
     context.beginPath();
     context.arc(centerX, centerY, 62, 0, Math.PI * 2);
     context.stroke();
-    for (const [x, color] of [[12, '#64ccff'], [width - 44, '#ff8177']]) {
+    for (const [x, color] of [[12, '#64ccff'], [width - goalLine, '#ff8177']]) {
       context.fillStyle = '#352132';
       context.fillRect(x, centerY - 66, 32, 132);
       context.strokeStyle = color;
@@ -108,17 +211,26 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     context.beginPath();
     context.fillStyle = '#fff9e9';
     context.strokeStyle = '#28243a';
-    context.arc(centerX, centerY, 13, 0, Math.PI * 2);
+    const ballY = ball.held ? ball.y + 16 : ball.y;
+    context.arc(ball.x, ballY, ballRadius, 0, Math.PI * 2);
     context.fill();
     context.stroke();
     context.beginPath();
     context.fillStyle = '#28243a';
-    context.arc(centerX, centerY, 5, 0, Math.PI * 2);
+    context.arc(ball.x, ballY, 5, 0, Math.PI * 2);
     context.fill();
+    context.fillStyle = '#fff9e9';
+    context.font = 'bold 18px system-ui';
+    context.textAlign = 'center';
+    const outcome = ballScore[0] === 2 ? ' · Victoria' : ballScore[1] === 2 ? ' · Derrota' : '';
+    context.fillText(ballScore.join(' — ') + outcome, centerX, 24);
   }
 
   function canMove(x, y) {
     const radius = player.radius;
+    if (ballMode && (x < goalLine + radius || x > canvas.width - goalLine - radius)) {
+      return false;
+    }
     if (x < radius || y < radius || x > canvas.width - radius || y > canvas.height - radius) {
       return false;
     }
@@ -532,7 +644,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       if (knockout.isFinished()) {
         active = false;
         keys.clear();
-        onFinished({ ...knockout.getResult(), ...stats });
+        onFinished({ mode: 'Noqueo', ...knockout.getResult(), ...stats });
         return;
       }
       if (newRound) {
@@ -547,6 +659,15 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       }
     } else {
       movePlayer(delta);
+      if (ballMode) {
+        updateBall(delta);
+        if (ballScore.includes(2)) {
+          active = false;
+          keys.clear();
+          onFinished({ mode: 'Brawl Ball', victory: ballScore[0] === 2, score: [...ballScore], ...stats });
+          return;
+        }
+      }
       updateReload(delta);
       updateHealing(delta);
       if (!ballMode) updateRobots(delta);
@@ -601,7 +722,9 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   canvas.addEventListener('pointerdown', event => {
     updatePointer(event);
     if (active && event.button === 0 && (!matchMode || (knockout.isPlaying() && health > 0))) {
-      fireAttack();
+      if (ballMode && ballScore.includes(2)) return;
+      if (ballMode && ball.held) shootBall();
+      else fireAttack();
     }
     if (event.button === 2) {
       event.preventDefault();
@@ -620,7 +743,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       matchMode = mode === 'knockout';
       stats = { damageDealt: 0, damageReceived: 0, healing: 0, deaths: 0, kills: 0 };
       ballMode = mode === 'ball';
-      obstacles = matchMode ? knockout.obstacles : ballMode ? [] : practiceObstacles;
+      obstacles = matchMode ? knockout.obstacles : ballMode ? ballObstacles : practiceObstacles;
       player.x = ballMode ? canvas.width / 4 : 480;
       player.y = 270;
       pointer.x = 600;
@@ -637,6 +760,10 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       reloadProgress = 0;
       resetRobots();
       if (matchMode) knockout.start(player);
+      if (ballMode) {
+        ballScore.fill(0);
+        resetBall();
+      }
       active = true;
       frame = requestAnimationFrame(tick);
     },
