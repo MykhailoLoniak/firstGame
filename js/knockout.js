@@ -24,10 +24,12 @@ function createKnockout() {
     zones.length = 0;
     for (const [team, x] of [[0, 95], [1, 865]]) {
       const ys = team === 0 ? [190, 350] : [190, 270, 350];
-      for (const y of ys) {
+      const nicknames = team === 0 ? ['Chispa', 'Eco'] : ['Rayo', 'Sombra', 'Vórtice'];
+      for (const [index, y] of ys.entries()) {
         bots.push({
           x, y, team, health: 3000, radius: 15,
           character: y === 350 ? 'null' : 'steve',
+          nickname: nicknames[index],
           timeSinceDamage: 0, charge: 0, path: [], pathTimer: 0,
           movementTimer: 0.7 + Math.random() * 1.2,
           fireTimer: 0.6 + Math.random(),
@@ -192,10 +194,12 @@ function createKnockout() {
 
       const neighbors = bots.filter(other => other !== bot && other.health > 0);
       if (playerHealth > 0) neighbors.push(player);
+      let crowded = false;
       for (const neighbor of neighbors) {
         const awayX = bot.x - neighbor.x;
         const awayY = bot.y - neighbor.y;
         const separation = Math.hypot(awayX, awayY);
+        if (neighbor.team === bot.team && separation < 38) crowded = true;
         if (separation >= 65) continue;
         const strength = (65 - separation) / 65 * 3;
         moveX += (separation ? awayX / separation : bot.strafeDirection) * strength;
@@ -204,7 +208,7 @@ function createKnockout() {
 
       const movement = Math.atan2(moveY, moveX);
       const step = 125 * delta;
-      const aiming = bot.fireTimer <= 0.5 && distance < 330 && clearLine(bot, target, canMove);
+      const aiming = !crowded && bot.fireTimer <= 0.5 && distance < 330 && clearLine(bot, target, canMove);
       for (const offset of aiming ? [] : [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) {
         const nextX = bot.x + Math.cos(movement + offset) * step;
         const nextY = bot.y + Math.sin(movement + offset) * step;
@@ -212,7 +216,8 @@ function createKnockout() {
         const overlaps = neighbors.some(neighbor => {
           const current = Math.hypot(bot.x - neighbor.x, bot.y - neighbor.y);
           const next = Math.hypot(nextX - neighbor.x, nextY - neighbor.y);
-          return next < 32 && next < current;
+          const minimum = neighbor.team === bot.team ? 38 : 32;
+          return next < minimum && next < current;
         });
         if (overlaps) continue;
         bot.x = nextX;

@@ -6,12 +6,33 @@
   <title>Моя 2D-гра</title>
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/knockout.js" defer></script>
+  <script src="js/ball-bots.js" defer></script>
   <script src="js/practice-arena.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
   <main>
     <section id="home-screen">
+      <button id="profile-button" class="menu-button profile-button home-button" type="button" aria-haspopup="dialog">
+        <span class="home-button-icon profile-icon" aria-hidden="true"></span>
+        Perfil
+      </button>
+      <dialog id="profile-dialog" aria-labelledby="profile-title">
+        <h2 id="profile-title">Perfil</h2>
+        <form id="profile-form" class="profile-form">
+          <label for="profile-nickname">Apodo</label>
+          <input id="profile-nickname" type="text" maxlength="16" placeholder="Tu apodo" autofocus>
+          <label for="profile-age">Edad (opcional)</label>
+          <input id="profile-age" type="number" min="1" max="120" step="1">
+          <label for="profile-favorite">Personaje favorito</label>
+          <select id="profile-favorite"></select>
+          <p id="profile-status" role="status"></p>
+          <div class="detail-actions">
+            <button type="button" id="profile-cancel" class="menu-button">Cancelar</button>
+            <button type="submit" class="menu-button play-button">Guardar</button>
+          </div>
+        </form>
+      </dialog>
       <h1>Mi juego 2D</h1>
       <canvas id="arena" width="640" height="360" aria-label="Steve, personaje inicial">
         Tu navegador no admite Canvas.
@@ -19,8 +40,14 @@
       <p class="character-name" id="selected-character">Steve</p>
       <p id="selection-status" role="status"></p>
       <nav class="home-actions" aria-label="Menú principal">
-        <button id="characters-button" class="menu-button" type="button">Personajes</button>
-        <button id="play-button" class="menu-button play-button" type="button">Jugar</button>
+        <button id="characters-button" class="menu-button home-button" type="button">
+          <span class="home-button-icon characters-icon" aria-hidden="true"><span></span><span></span></span>
+          Personajes
+        </button>
+        <button id="play-button" class="menu-button play-button home-button" type="button">
+          <span class="home-button-icon play-icon" aria-hidden="true"></span>
+          Jugar
+        </button>
       </nav>
       <button id="map-bar" class="map-bar" type="button" aria-haspopup="dialog">
         <span class="map-bar-caption">Modo y mapa</span>

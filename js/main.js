@@ -278,6 +278,57 @@ chooseButton.addEventListener('click', () => {
   charactersButton.focus();
 });
 
+const profileButton = document.querySelector('#profile-button');
+const profileDialog = document.querySelector('#profile-dialog');
+const profileForm = document.querySelector('#profile-form');
+const nicknameInput = document.querySelector('#profile-nickname');
+const ageInput = document.querySelector('#profile-age');
+const favoriteInput = document.querySelector('#profile-favorite');
+const profileStatus = document.querySelector('#profile-status');
+let profile = { nickname: '', age: '', favorite: '' };
+
+try {
+  const saved = JSON.parse(localStorage.getItem('playerProfile'));
+  if (saved && typeof saved === 'object') {
+    profile.nickname = typeof saved.nickname === 'string' ? saved.nickname.trim().slice(0, 16) : '';
+    profile.age = Number.isInteger(saved.age) && saved.age >= 1 && saved.age <= 120 ? saved.age : '';
+    profile.favorite = Object.hasOwn(characters, saved.favorite) ? saved.favorite : '';
+  }
+} catch {
+  // El perfil se puede usar durante esta sesión si el almacenamiento falla.
+}
+
+for (const [id, name] of [['', 'Sin favorito'], ...Object.entries(characters).map(([id, character]) => [id, character.name])]) {
+  const option = document.createElement('option');
+  option.value = id;
+  option.textContent = name;
+  favoriteInput.append(option);
+}
+
+profileButton.addEventListener('click', () => {
+  nicknameInput.value = profile.nickname;
+  ageInput.value = profile.age;
+  favoriteInput.value = profile.favorite;
+  profileStatus.textContent = '';
+  profileDialog.showModal();
+});
+
+document.querySelector('#profile-cancel').addEventListener('click', () => profileDialog.close());
+profileForm.addEventListener('submit', event => {
+  event.preventDefault();
+  profile = {
+    nickname: nicknameInput.value.trim(),
+    age: ageInput.value === '' ? '' : ageInput.valueAsNumber,
+    favorite: favoriteInput.value
+  };
+  try {
+    localStorage.setItem('playerProfile', JSON.stringify(profile));
+    profileDialog.close();
+  } catch {
+    profileStatus.textContent = 'Perfil guardado durante esta sesión.';
+  }
+});
+
 const mapChoices = [
   { id: 'campo-cristal', mode: 'training', name: 'Campo de cristal', theme: 'crystal' },
   { id: 'estadio-neon', mode: 'training', name: 'Estadio neón', theme: 'orange' },
@@ -386,12 +437,12 @@ playButton.addEventListener('click', () => {
   homeScreen.hidden = true;
   practiceScreen.hidden = false;
   document.querySelector('#practice-controls').textContent = selectedMap.mode === 'ball'
-    ? 'WASD para moverte · Clic izquierdo para disparar o chutar si llevas el balón · Ratón para apuntar'
+    ? 'WASD para moverte · Ratón para apuntar · Clic izquierdo para disparar o chutar · E para pasar a un aliado'
     : 'W, A, S, D para moverte · Ratón para apuntar · Clic izquierdo para disparar · Q para la ulti';
   document.querySelector('#practice-title').textContent =
     selectedMap.mode === 'training' ? 'Arena de prueba' :
       mapModes[selectedMap.mode].label + ' · ' + selectedMap.name;
-  practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode);
+  practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode, profile.nickname);
   document.querySelector('#practice-title').focus();
 });
 
