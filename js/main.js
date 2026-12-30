@@ -507,6 +507,8 @@ renderBalance();
 const practiceArena = createPracticeArena(practiceCanvas, (target, character, x, y, timestamp, actor) => {
   drawFighter(target, character, x, y - 33, 0.36, reducedMotion.matches ? 0 : timestamp, actor);
 }, result => {
+  gameAudio.scene(result.victory ? 'victory' : 'defeat');
+  speakFighter(selectedCharacter, result.victory ? 'victory' : 'defeat');
   const previousTrophies = progression.getBalance().trophies;
   const balance = progression.finishMatch(result.victory, result.star);
   const change = balance.trophies - previousTrophies;
@@ -531,12 +533,14 @@ const practiceArena = createPracticeArena(practiceCanvas, (target, character, x,
 });
 
 document.querySelector('#results-back').addEventListener('click', () => {
+  gameAudio.scene('menu');
   resultsScreen.hidden = true;
   homeScreen.hidden = false;
   playButton.focus();
 });
 
 playButton.addEventListener('click', () => {
+  gameAudio.scene(null);
   if (!selectedMap) {
     selectMap(mapChoices[0]);
     try {
@@ -554,10 +558,12 @@ playButton.addEventListener('click', () => {
     selectedMap.mode === 'training' ? 'Arena de prueba' :
       mapModes[selectedMap.mode].label + ' · ' + selectedMap.name;
   practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode, profile.nickname, progression.getLevel(selectedCharacter));
+  speakFighter(selectedCharacter, 'start');
   document.querySelector('#practice-title').focus();
 });
 
 practiceBack.addEventListener('click', () => {
+  gameAudio.scene('menu');
   practiceArena.stop();
   practiceScreen.hidden = true;
   homeScreen.hidden = false;

@@ -618,3 +618,36 @@ canvas {
   margin: 0 0.1em;
   background: none;
 }
+.settings-button {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+}
+
+#settings-dialog {
+  background: #243650;
+  color: #fff;
+  border: 2px solid #399ccf;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  width: min(390px, 85vw);
+}
+
+#settings-dialog::backdrop { background: #080b18bb; }
+.volume-control {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 2.5rem;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.volume-control label { grid-column: 1 / -1; font-weight: bold; }
+.volume-control button {
+  border: 1px solid #76caff;
+  border-radius: 0.5rem;
+  background: #244b70;
+  color: white;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.volume-control input { width: 100%; accent-color: #51c7ff; }

@@ -50,6 +50,43 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   let stats;
   let standings;
   let playerRespawn = 0;
+  const impacts = [];
+
+  function addImpact(x, y, damage, color) {
+    gameAudio.effect('hit');
+    impacts.push({ x, y, damage, color, start: performance.now() });
+    if (impacts.length > 40) impacts.shift();
+  }
+
+  function drawImpacts(timestamp) {
+    for (let index = impacts.length - 1; index >= 0; index--) {
+      const hit = impacts[index];
+      const age = Math.max(0, (timestamp - hit.start) / 650);
+      if (age >= 1) {
+        impacts.splice(index, 1);
+        continue;
+      }
+      context.save();
+      context.globalAlpha = 1 - age;
+      context.fillStyle = hit.color;
+      for (let spark = 0; spark < 7; spark++) {
+        const angle = spark * Math.PI * 2 / 7;
+        const radius = 8 + age * 26;
+        context.beginPath();
+        context.arc(hit.x + Math.cos(angle) * radius, hit.y + Math.sin(angle) * radius, 3 * (1 - age), 0, Math.PI * 2);
+        context.fill();
+      }
+      context.font = 'bold 15px system-ui';
+      context.textAlign = 'center';
+      context.strokeStyle = '#172033';
+      context.lineWidth = 3;
+      const label = String(Math.round(hit.damage));
+      context.strokeText(label, hit.x, hit.y - 20 - age * 22);
+      context.fillStyle = '#fff0ad';
+      context.fillText(label, hit.x, hit.y - 20 - age * 22);
+      context.restore();
+    }
+  }
 
   function dropBall(holder) {
     if (ball.holder !== holder) return;
@@ -58,10 +95,12 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
 
   function damagePlayer(damage, attacker) {
     const actual = Math.min(health, damage);
+    if (actual > 0) addImpact(player.x, player.y, actual, '#ff6868');
     standings.hit(attacker, player, actual, health);
     stats.damageReceived += actual;
     health -= actual;
     timeSinceDamage = 0;
+    if (actual > 0) speakFighterHurt(character, health === 0);
     if (health === 0 && actual > 0) {
       stats.deaths++;
       if (ballMode) {
@@ -73,12 +112,16 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
 
   function damageTarget(target, damage) {
     const actual = Math.min(target.health, damage);
+    if (actual > 0) addImpact(target.x, target.y, actual, '#ffd568');
     standings.hit(player, target, actual, target.health);
     target.health -= actual;
     target.timeSinceDamage = 0;
     if (matchMode || ballMode) {
       stats.damageDealt += actual;
-      if (target.health === 0) stats.kills++;
+      if (target.health === 0) {
+        stats.kills++;
+        speakFighter(character, 'kill');
+      }
     }
   }
 
@@ -456,6 +499,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     });
     ammo--;
     lastShot = now;
+    gameAudio.effect('shot');
     animateAttack(player, dx, dy);
     timeSinceDamage = 0;
   }
@@ -485,6 +529,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       }
     }
     animateAttack(player, dx, dy, true);
+    speakFighter(character, 'ultimate');
     ultimateCharge = 0;
     timeSinceDamage = 0;
   }
@@ -898,6 +943,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     drawProjectiles();
     drawZones();
     drawEnemyProjectiles();
+    drawImpacts(timestamp);
     if (health > 0) drawPlayerStatus();
     else if (ballMode) {
       context.fillStyle = 'white';
@@ -974,6 +1020,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       lastTime = 0;
       lastShot = -Infinity;
       player.attackPose = null;
+      impacts.length = 0;
       projectiles.length = 0;
       zones.length = 0;
       ultimateCharge = 0;
