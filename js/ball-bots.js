@@ -28,7 +28,7 @@ function createBallBots(width, height, goalLine) {
           detour: 0,
           escapeTime: 0,
           escapeSide: wingSide,
-          health: 3000, ammo: 3, reload: 0, timeSinceDamage: 0, fireTimer: 0.6
+          health: 2500, ammo: 3, reload: 0, timeSinceDamage: 0, fireTimer: 0.6
         });
       }
     }
@@ -95,7 +95,7 @@ function createBallBots(width, height, goalLine) {
       if (bot.health <= 0) {
         bot.respawn -= delta;
         if (bot.respawn <= 0) {
-          Object.assign(bot, { x: bot.spawnX, y: bot.spawnY, health: 3000,
+          Object.assign(bot, { x: bot.spawnX, y: bot.spawnY, health: 2500,
             ammo: 3, reload: 0, timeSinceDamage: 0, fireTimer: 0.6 });
         }
         continue;
@@ -103,7 +103,7 @@ function createBallBots(width, height, goalLine) {
       const previousTime = bot.timeSinceDamage;
       bot.timeSinceDamage += delta;
       const healingTime = Math.max(0, bot.timeSinceDamage - 3) - Math.max(0, previousTime - 3);
-      bot.health = Math.min(3000, bot.health + healingTime * 400);
+      bot.health = Math.min(2500, bot.health + healingTime * 400);
       if (bot.ammo < 3) {
         bot.reload += delta;
         if (bot.reload >= 1.5) {

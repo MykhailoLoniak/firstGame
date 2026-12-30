@@ -68,6 +68,7 @@ function drawSteve(time) {
 drawSteve(0);
 cardContext.drawImage(steveImage, 215, 15, 210, 330, 2, 0, 96, 150);
 
+
 const homeScreen = document.querySelector('#home-screen');
 const charactersScreen = document.querySelector('#characters-screen');
 const charactersButton = document.querySelector('#characters-button');
@@ -99,6 +100,13 @@ const characters = {
 
 let selectedCharacter = 'steve';
 let viewingCharacter = 'steve';
+
+// Cada luchador conserva su propio paso y el instante de su último ataque.
+const poses = new WeakMap();
+
+function animateAttack(actor, dx, dy, ultimate = false) {
+  actor.attackPose = { start: performance.now(), angle: Math.atan2(dy, dx), ultimate };
+}
 
 function drawNull(target, x, y, width, height, time) {
   target.save();
@@ -169,51 +177,53 @@ function drawNull(target, x, y, width, height, time) {
   target.restore();
 }
 
+
+
+let lastSteveFrame = -1;
+function drawFighter(c, id, x, y, scale, time, actor) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  const attack = actor && actor.attackPose;
+  const progress = attack ? (time - attack.start) / 300 : -1;
+  if (!reducedMotion.matches && progress >= 0 && progress < 1) {
+    const recoil = Math.sin(progress * Math.PI) * 7;
+    c.translate(-Math.cos(attack.angle) * recoil, -Math.sin(attack.angle) * recoil);
+  }
+  if (id === 'null') {
+    drawNull(c, -50, 0, 100, 150, time);
+  } else {
+    if (time !== lastSteveFrame) {
+      drawSteve(time);
+      lastSteveFrame = time;
+    }
+    c.drawImage(steveImage, 215, 15, 210, 330, -50, 0, 100, 150);
+  }
+  c.restore();
+}
+
 function renderAvatar(target, character, width, height, time) {
   target.clearRect(0, 0, width, height);
-  if (character === 'null') {
-    drawNull(target, 0, 0, width, height, time);
-  } else {
-    target.drawImage(steveImage, 215, 15, 210, 330, 0, 0, width, height);
-  }
+  drawFighter(target, character, width / 2, 0, height / 150, time);
 }
 
 function updateHome(time) {
   context.clearRect(0, 0, arena.width, arena.height);
-  if (selectedCharacter === 'null') {
-    drawNull(context, 210, 12, 220, 330, time);
-  } else {
-    context.drawImage(steveImage, 0, 0);
-  }
+  drawFighter(context, selectedCharacter, arena.width / 2, 12, 2.2, time);
   selectedName.textContent = characters[selectedCharacter].name;
   arena.setAttribute('aria-label', characters[selectedCharacter].name);
 }
 
 function animateCharacters(timestamp) {
   const time = reducedMotion.matches ? 0 : timestamp;
-  const showSteveAtHome = !homeScreen.hidden && selectedCharacter === 'steve';
-  const showSteveInDetail = !steveScreen.hidden && viewingCharacter === 'steve';
-  if (showSteveAtHome || !charactersScreen.hidden || showSteveInDetail) {
-    drawSteve(time);
-  }
-  if (showSteveAtHome) {
-    context.clearRect(0, 0, arena.width, arena.height);
-    context.drawImage(steveImage, 0, 0);
-  }
+  if (!homeScreen.hidden) updateHome(time);
   if (!charactersScreen.hidden) {
-    cardContext.clearRect(0, 0, cardCanvas.width, cardCanvas.height);
-    cardContext.drawImage(steveImage, 215, 15, 210, 330, 2, 0, 96, 150);
+    renderAvatar(cardContext, 'steve', 100, 150, time);
     renderAvatar(nullCard.getContext('2d'), 'null', 100, 150, time);
   }
-  if (!steveScreen.hidden) {
-    renderAvatar(avatarContext, viewingCharacter, 160, 240, time);
-  }
-  if (!homeScreen.hidden && selectedCharacter === 'null') {
-    updateHome(time);
-  }
+  if (!steveScreen.hidden) renderAvatar(avatarContext, viewingCharacter, 160, 240, time);
   requestAnimationFrame(animateCharacters);
 }
-
 try {
   const savedCharacter = localStorage.getItem('selectedCharacter');
   if (savedCharacter && Object.hasOwn(characters, savedCharacter)) {
@@ -243,12 +253,39 @@ function openCharacter(character) {
   viewingCharacter = character;
   charactersScreen.hidden = true;
   steveScreen.hidden = false;
-  detailTitle.textContent = characters[character].name + ' · Nivel 1';
+  renderCharacterLevel();
+  document.querySelector('#upgrade-status').textContent = '';
   description.textContent = characters[character].description;
   avatarCanvas.setAttribute('aria-label', 'Avatar de ' + characters[character].name);
   renderAvatar(avatarContext, character, 160, 240, 0);
   detailTitle.focus();
 }
+
+function renderCharacterLevel() {
+  const level = progression.getLevel(viewingCharacter);
+  const stats = fighterStats(level);
+  const cost = progression.upgradeCost(viewingCharacter);
+  const balance = progression.getBalance();
+  detailTitle.textContent = characters[viewingCharacter].name + ' · Nivel ' + level;
+  document.querySelector('#character-stats').textContent = '❤️ Vida ' + stats.maxHealth +
+    ' · 💥 Daño y ulti +' + Math.round((stats.damageMultiplier - 1) * 100) + ' %';
+  const costLabel = document.querySelector('#upgrade-cost');
+  costLabel.replaceChildren();
+  if (cost) {
+    costLabel.append('Coste · ⚡ ' + cost.powerPoints + ' puntos de fuerza · ', createCoinIcon(), ' ' + cost.coins + ' monedas');
+  } else {
+    costLabel.textContent = 'Nivel máximo alcanzado';
+  }
+  const button = document.querySelector('#upgrade-button');
+  button.disabled = !cost || balance.powerPoints < cost.powerPoints || balance.coins < cost.coins;
+}
+
+document.querySelector('#upgrade-button').addEventListener('click', () => {
+  if (!progression.upgrade(viewingCharacter)) return;
+  renderBalance();
+  renderCharacterLevel();
+  document.querySelector('#upgrade-status').textContent = characters[viewingCharacter].name + ' ha subido de nivel.';
+});
 
 steveButton.addEventListener('click', () => openCharacter('steve'));
 nullButton.addEventListener('click', () => openCharacter('null'));
@@ -389,30 +426,92 @@ const practiceScreen = document.querySelector('#practice-screen');
 const playButton = document.querySelector('#play-button');
 const practiceBack = document.querySelector('#practice-back');
 const practiceCanvas = document.querySelector('#practice-canvas');
-const playerImage = document.createElement('canvas');
-playerImage.width = 100;
-playerImage.height = 150;
-const playerContext = playerImage.getContext('2d');
 const resultsScreen = document.querySelector('#results-screen');
 const resultsTitle = document.querySelector('#results-title');
 const progression = createProgression(localStorage);
+const trophyDialog = document.querySelector('#trophy-dialog');
+const trophyRewardsList = document.querySelector('#trophy-rewards');
+
+function createCoinIcon() {
+  const icon = document.createElement('img');
+  icon.src = 'assets/coin.svg';
+  icon.alt = '';
+  icon.className = 'coin-icon';
+  return icon;
+}
+
+document.querySelector('#open-trophy-pass').addEventListener('click', () => trophyDialog.showModal());
+document.querySelector('#close-trophy-dialog').addEventListener('click', () => trophyDialog.close());
+
+function renderTrophyRewards(trophies) {
+  document.querySelector('#trophy-dialog-progress').textContent = 'Tienes ' + trophies + ' copas';
+  trophyRewardsList.replaceChildren();
+  for (const reward of trophyRewards) {
+    const item = document.createElement('li');
+    const status = progression.rewardStatus(reward.trophies);
+    const label = document.createElement('span');
+    if (reward.currency === 'coins') {
+      label.append(createCoinIcon(), ' ' + reward.amount + ' ' + reward.label);
+    } else {
+      label.append(reward.icon + ' ' + reward.amount + ' ' + reward.label);
+    }
+    if (reward.bonusCoins) label.append(' + ', createCoinIcon(), ' ' + reward.bonusCoins + ' monedas');
+    if (reward.bonusPowerPoints) label.append(' + ⚡ ' + reward.bonusPowerPoints + ' puntos de fuerza');
+    label.append(' · ' + reward.trophies + ' copas');
+    item.append(label);
+    item.dataset.unlocked = String(status !== 'locked');
+    if (status === 'available') {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'menu-button claim-button';
+      button.textContent = 'Reclamar';
+      button.addEventListener('click', () => {
+        if (!progression.claimReward(reward.trophies)) return;
+        renderBalance();
+        const message = document.querySelector('#trophy-claim-status');
+        message.textContent = 'Has recibido ' + rewardDescription(reward) + '.';
+        message.focus();
+      });
+      item.append(button);
+    } else {
+      const state = document.createElement('span');
+      state.textContent = status === 'claimed' ? 'Reclamado ✓' : 'Bloqueado';
+      item.append(state);
+    }
+    trophyRewardsList.append(item);
+  }
+}
+
+function rewardDescription(reward) {
+  return (reward.icon ? reward.icon + ' ' : '') + reward.amount + ' ' + reward.label +
+    (reward.bonusCoins ? ' + ' + reward.bonusCoins + ' monedas' : '') +
+    (reward.bonusPowerPoints ? ' + ⚡ ' + reward.bonusPowerPoints + ' puntos de fuerza' : '');
+}
 
 function renderBalance() {
   const balance = progression.getBalance();
   document.querySelector('#wallet-coins').textContent = balance.coins;
   document.querySelector('#wallet-power').textContent = balance.powerPoints;
   document.querySelector('#wallet-trophies').textContent = balance.trophies;
+  const passProgress = Math.min(balance.trophies, 100);
+  document.querySelector('#trophy-pass-progress').textContent = balance.trophies + ' / 100 copas';
+  document.querySelector('.trophy-fill').style.width = passProgress + '%';
+  document.querySelector('.trophy-track').setAttribute('aria-valuenow', passProgress);
+  renderTrophyRewards(balance.trophies);
+  steveButton.querySelector('span').textContent = 'Steve · Nivel ' + progression.getLevel('steve');
+  nullButton.querySelector('span').textContent = 'Null · Nivel ' + progression.getLevel('null');
 }
 
 renderBalance();
 
-const practiceArena = createPracticeArena(practiceCanvas, (target, character, x, y, timestamp) => {
-  const time = reducedMotion.matches ? 0 : timestamp;
-  if (character === 'steve') drawSteve(time);
-  renderAvatar(playerContext, character, 100, 150, time);
-  target.drawImage(playerImage, x - 18, y - 33, 36, 54);
+const practiceArena = createPracticeArena(practiceCanvas, (target, character, x, y, timestamp, actor) => {
+  drawFighter(target, character, x, y - 33, 0.36, reducedMotion.matches ? 0 : timestamp, actor);
 }, result => {
-  progression.finishMatch(result.victory);
+  const previousTrophies = progression.getBalance().trophies;
+  const balance = progression.finishMatch(result.victory, result.star);
+  const change = balance.trophies - previousTrophies;
+  document.querySelector('#results-star').hidden = !result.star;
+  document.querySelector('#results-trophies').textContent = '🏆 Copas ' + (change > 0 ? '+' : '') + change;
   renderBalance();
   practiceScreen.hidden = true;
   resultsScreen.hidden = false;
@@ -454,7 +553,7 @@ playButton.addEventListener('click', () => {
   document.querySelector('#practice-title').textContent =
     selectedMap.mode === 'training' ? 'Arena de prueba' :
       mapModes[selectedMap.mode].label + ' · ' + selectedMap.name;
-  practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode, profile.nickname);
+  practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode, profile.nickname, progression.getLevel(selectedCharacter));
   document.querySelector('#practice-title').focus();
 });
 

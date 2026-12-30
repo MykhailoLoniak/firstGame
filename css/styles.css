@@ -510,3 +510,111 @@ canvas {
 }
 
 .wallet strong { margin-left: 0.3rem; }
+
+.trophy-pass {
+  position: relative;
+  cursor: pointer;
+  width: min(520px, 85%);
+  margin: 0.8rem auto 1.8rem;
+  padding: 0.7rem 1.1rem 1.4rem;
+  border: 2px solid #e8ad38;
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #42301c, #231d30);
+  box-shadow: 0 4px 0 #80501c;
+}
+
+#open-trophy-pass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.trophy-pass:has(button:hover), .trophy-pass:has(button:focus-visible) {
+  border-color: #ffe599;
+  box-shadow: 0 4px 0 #80501c, 0 0 16px #e8ad3860;
+}
+
+#trophy-dialog {
+  width: min(440px, 85vw);
+  padding: 1.4rem;
+  border: 2px solid #e8ad38;
+  border-radius: 1rem;
+  background: #282238;
+  color: #fff;
+}
+
+#trophy-dialog::backdrop { background: #080b18bb; }
+#trophy-dialog h2 { color: #ffda70; }
+.trophy-rewards { padding: 0; list-style: none; text-align: left; }
+.trophy-rewards li {
+  margin: 0.6rem 0;
+  padding: 0.8rem;
+  border: 1px solid #766b84;
+  border-radius: 0.7rem;
+  background: #352e45;
+}
+.trophy-rewards li[data-unlocked="true"] { border-color: #e8ad38; color: #ffda70; }
+.trophy-rewards li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.claim-button { font-size: 0.9rem; padding: 0.45rem 0.8rem; }
+
+.trophy-pass h2, .trophy-pass p { margin: 0.2rem 0; }
+.trophy-pass h2 { color: #ffda70; font-size: 1.25rem; }
+.trophy-pass p { font-size: 0.9rem; }
+
+.trophy-track {
+  position: relative;
+  height: 14px;
+  margin-top: 0.65rem;
+  border: 1px solid #a87a31;
+  border-radius: 20px;
+  background: #211b2c;
+}
+
+.trophy-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(#ffe69a, #e99b22);
+}
+
+.trophy-marker {
+  position: absolute;
+  top: 100%;
+  left: var(--position);
+  transform: translateX(-50%);
+  color: #ffda70;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.trophy-marker.last { transform: translateX(-100%); }
+.results-star {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 2px solid #e8ad38;
+  border-radius: 0.8rem;
+  background: #42301c;
+  color: #ffda70;
+  font-weight: 800;
+}
+
+.results-star[hidden] { display: none; }
+.coin-icon {
+  display: inline-block;
+  width: 1.45em;
+  height: 1.45em;
+  vertical-align: middle;
+  margin: 0 0.1em;
+  background: none;
+}

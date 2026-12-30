@@ -36,10 +36,28 @@
       </dialog>
       <h1>Mi juego 2D</h1>
       <div class="wallet" aria-label="Recursos del jugador" role="status">
-        <span>🪙 Monedas <strong id="wallet-coins">0</strong></span>
+        <span><img class="coin-icon" src="assets/coin.svg" alt=""> Monedas <strong id="wallet-coins">0</strong></span>
         <span>⚡ Puntos de fuerza <strong id="wallet-power">0</strong></span>
         <span>🏆 Copas <strong id="wallet-trophies">0</strong></span>
       </div>
+      <section class="trophy-pass" aria-labelledby="trophy-pass-title">
+        <button id="open-trophy-pass" type="button" aria-haspopup="dialog" aria-label="Abrir pase de trofeos"></button>
+        <h2 id="trophy-pass-title">🏆 Pase de trofeos</h2>
+        <p id="trophy-pass-progress">0 / 100 copas</p>
+        <div class="trophy-track" role="progressbar" aria-label="Progreso del pase de trofeos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="trophy-fill"></div>
+          <span class="trophy-marker" style="--position: 20%" aria-hidden="true">20</span>
+          <span class="trophy-marker" style="--position: 50%" aria-hidden="true">50</span>
+          <span class="trophy-marker last" style="--position: 100%" aria-hidden="true">100</span>
+        </div>
+      </section>
+      <dialog id="trophy-dialog" aria-labelledby="trophy-dialog-title">
+        <h2 id="trophy-dialog-title">🏆 Pase de trofeos</h2>
+        <p id="trophy-dialog-progress"></p>
+        <ul id="trophy-rewards" class="trophy-rewards"></ul>
+        <p id="trophy-claim-status" role="status" tabindex="-1"></p>
+        <button id="close-trophy-dialog" class="menu-button" type="button">Volver</button>
+      </dialog>
       <canvas id="arena" width="640" height="360" aria-label="Steve, personaje inicial">
         Tu navegador no admite Canvas.
       </canvas>
@@ -97,6 +115,10 @@
       <h1 tabindex="-1" id="steve-title">Steve · Nivel 1</h1>
       <canvas id="steve-avatar" width="160" height="240" aria-label="Avatar de Steve"></canvas>
       <p id="character-description" class="character-description">Steve es un luchador de bloques con una actitud tranquila y un gran espíritu de equipo.</p>
+      <p id="character-stats"></p>
+      <p id="upgrade-cost"></p>
+      <button id="upgrade-button" class="menu-button play-button" type="button">Subir de nivel</button>
+      <p id="upgrade-status" role="status"></p>
       <div class="detail-actions">
         <button id="choose-button" class="menu-button play-button" type="button">Elegir personaje</button>
         <button id="detail-back-button" class="menu-button" type="button">Volver</button>
@@ -111,6 +133,8 @@
     <section id="results-screen" hidden>
       <h1 id="results-title" tabindex="-1"></h1>
       <p id="results-score"></p>
+      <p id="results-star" class="results-star" hidden>⭐ Jugador estelar</p>
+      <p id="results-trophies"></p>
       <dl class="results-stats">
         <div><dt>Daño realizado</dt><dd id="stat-dealt"></dd></div>
         <div><dt>Daño recibido</dt><dd id="stat-received"></dd></div>

@@ -27,7 +27,7 @@ function createKnockout() {
       const nicknames = team === 0 ? ['Chispa', 'Eco'] : ['Rayo', 'Sombra', 'Vórtice'];
       for (const [index, y] of ys.entries()) {
         bots.push({
-          x, y, team, health: 3000, radius: 15,
+          x, y, team, health: 2500, radius: 15,
           character: y === 350 ? 'null' : 'steve',
           nickname: nicknames[index],
           timeSinceDamage: 0, charge: 0, path: [], pathTimer: 0,
@@ -94,7 +94,8 @@ function createKnockout() {
     return [];
   }
 
-  function hurtBot(bot, damage) {
+  function hurtBot(bot, damage, owner, onBotHit) {
+    onBotHit(owner, bot, damage, bot.health);
     bot.health = Math.max(0, bot.health - damage);
     bot.timeSinceDamage = 0;
   }
@@ -108,11 +109,12 @@ function createKnockout() {
     bot.timeSinceDamage = 0;
     const angle = Math.atan2(dy, dx);
     const required = bot.character === 'null' ? 5 : 6;
+    animateAttack(bot, dx, dy, bot.charge >= required && distance < 260);
     if (bot.charge >= required && distance < 260) {
       bot.charge = 0;
       if (bot.character === 'null') {
         const scale = Math.min(1, 260 / distance);
-        zones.push({ x: bot.x + dx * scale, y: bot.y + dy * scale, team: bot.team, elapsed: 0, ticks: 0 });
+        zones.push({ x: bot.x + dx * scale, y: bot.y + dy * scale, team: bot.team, owner: bot, elapsed: 0, ticks: 0 });
       } else {
         for (let index = -2; index <= 2; index++) {
           const direction = angle + index * 0.16;
@@ -128,7 +130,7 @@ function createKnockout() {
       travelled: 0, character: bot.character, owner: bot });
   }
 
-  function update(delta, player, playerHealth, canMove, hitsObstacle, damagePlayer) {
+  function update(delta, player, playerHealth, canMove, hitsObstacle, damagePlayer, onBotHit) {
     if (phase === 'finished') return false;
     if (phase === 'pause') {
       pause -= delta;
@@ -150,7 +152,7 @@ function createKnockout() {
       const previousTime = bot.timeSinceDamage;
       bot.timeSinceDamage += delta;
       const healingTime = Math.max(0, bot.timeSinceDamage - 3) - Math.max(0, previousTime - 3);
-      bot.health = Math.min(3000, bot.health + healingTime * 400);
+      bot.health = Math.min(2500, bot.health + healingTime * 400);
       const enemies = bots.filter(other => other.team !== bot.team && other.health > 0);
       if (bot.team === 1 && playerHealth > 0) enemies.push(player);
       if (!enemies.length) continue;
@@ -242,7 +244,7 @@ function createKnockout() {
       shot.remaining -= step;
       let hit = hitsObstacle(shot.x, shot.y, 6);
       if (!hit && shot.team === 1 && playerHealth > 0 && Math.hypot(shot.x - player.x, shot.y - player.y) < 21) {
-        damagePlayer(shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250);
+        damagePlayer(shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250, shot.owner);
         if (!shot.ultimate) shot.owner.charge = Math.min(shot.character === 'null' ? 5 : 6, shot.owner.charge + 1);
         hit = true;
       }
@@ -250,7 +252,7 @@ function createKnockout() {
         const target = bots.find(bot => bot.team !== shot.team && bot.health > 0 &&
           Math.hypot(shot.x - bot.x, shot.y - bot.y) < 21);
         if (target) {
-          hurtBot(target, shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250);
+          hurtBot(target, shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250, shot.owner, onBotHit);
           if (!shot.ultimate) shot.owner.charge = Math.min(shot.character === 'null' ? 5 : 6, shot.owner.charge + 1);
           hit = true;
         }
@@ -263,10 +265,10 @@ function createKnockout() {
       zone.elapsed += delta;
       while (zone.ticks < 4 && zone.elapsed + 0.000001 >= (zone.ticks + 1) * 0.6) {
         zone.ticks++;
-        if (zone.team === 1 && playerHealth > 0 && Math.hypot(player.x - zone.x, player.y - zone.y) <= 90) damagePlayer(120);
+        if (zone.team === 1 && playerHealth > 0 && Math.hypot(player.x - zone.x, player.y - zone.y) <= 90) damagePlayer(120, zone.owner);
         for (const bot of bots) {
           if (bot.team !== zone.team && bot.health > 0 && Math.hypot(bot.x - zone.x, bot.y - zone.y) <= 90) {
-            hurtBot(bot, 120);
+            hurtBot(bot, 120, zone.owner, onBotHit);
           }
         }
       }
@@ -286,7 +288,7 @@ function createKnockout() {
     return false;
   }
 
-  function draw(context, drawAvatar, timestamp) {
+  function draw(context, drawAvatar, timestamp, drawFighterName) {
     for (const bot of bots) {
       if (bot.health <= 0) continue;
       context.beginPath();
@@ -294,15 +296,16 @@ function createKnockout() {
       context.lineWidth = 4;
       context.arc(bot.x, bot.y + 8, 21, 0, Math.PI * 2);
       context.stroke();
-      drawAvatar(context, bot.character, bot.x, bot.y, timestamp);
+      drawAvatar(context, bot.character, bot.x, bot.y, timestamp, bot);
       context.fillStyle = '#172033';
       context.fillRect(bot.x - 25, bot.y - 42, 50, 6);
       context.fillStyle = '#5de478';
-      context.fillRect(bot.x - 25, bot.y - 42, 50 * bot.health / 3000, 6);
+      context.fillRect(bot.x - 25, bot.y - 42, 50 * bot.health / 2500, 6);
       context.font = 'bold 12px system-ui';
       context.textAlign = 'center';
       context.fillStyle = 'white';
       context.fillText(String(Math.ceil(bot.health)), bot.x, bot.y - 47);
+      drawFighterName(bot.nickname, bot.x, bot.y - 62, bot.team === 0 ? '#3db4ff' : '#ff6565');
       context.fillStyle = bot.character === 'null' ? '#ff6565' : '#79e1ff';
       const required = bot.character === 'null' ? 5 : 6;
       context.fillRect(bot.x - 25, bot.y - 34, 50 * bot.charge / required, 3);

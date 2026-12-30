@@ -26,7 +26,8 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   const nullAttack = { speed: 400, range: 380, radius: 6, cooldown: 250 };
   const zones = [];
   let ultimateCharge = 0;
-  const maxPlayerHealth = 3000;
+  let maxPlayerHealth = 2500;
+  let damageMultiplier = 1;
   const maxRobotHealth = 1000;
   const reloadSeconds = 1.5;
   const healingDelay = 3;
@@ -47,6 +48,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   let character = 'steve';
   let lastShot = -Infinity;
   let stats;
+  let standings;
   let playerRespawn = 0;
 
   function dropBall(holder) {
@@ -54,8 +56,9 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     Object.assign(ball, { holder: null, x: holder.x, y: holder.y, vx: 0, vy: 0, pickupDelay: 0.18, passer: null });
   }
 
-  function damagePlayer(damage) {
+  function damagePlayer(damage, attacker) {
     const actual = Math.min(health, damage);
+    standings.hit(attacker, player, actual, health);
     stats.damageReceived += actual;
     health -= actual;
     timeSinceDamage = 0;
@@ -70,6 +73,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
 
   function damageTarget(target, damage) {
     const actual = Math.min(target.health, damage);
+    standings.hit(player, target, actual, target.health);
     target.health -= actual;
     target.timeSinceDamage = 0;
     if (matchMode || ballMode) {
@@ -452,6 +456,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     });
     ammo--;
     lastShot = now;
+    animateAttack(player, dx, dy);
     timeSinceDamage = 0;
   }
 
@@ -479,6 +484,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
         });
       }
     }
+    animateAttack(player, dx, dy, true);
     ultimateCharge = 0;
     timeSinceDamage = 0;
   }
@@ -492,7 +498,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
         for (const robot of targets()) {
           if (robot.health <= 0) continue;
           if (Math.hypot(robot.x - zone.x, robot.y - zone.y) <= 70 + 20) {
-            damageTarget(robot, 120);
+            damageTarget(robot, Math.round(120 * damageMultiplier));
             if (!robot.health) {
               robot.respawn = 3;
               if (ballMode) dropBall(robot);
@@ -556,6 +562,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     const length = Math.hypot(dx, dy);
     if (!length) return;
     const attack = bot.character === 'null' ? nullAttack : steveAttack;
+    animateAttack(bot, dx, dy);
     projectiles.push({
       x: bot.x, y: bot.y, originX: bot.x, originY: bot.y,
       dx: dx / length, dy: dy / length, remaining: attack.range,
@@ -586,8 +593,10 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
             : targets();
           const robot = candidates.find(item => item.health > 0 &&
             Math.hypot(shot.x - item.x, shot.y - item.y) <= (ballMode ? item.radius : 20) + shot.attack.radius);
-          const damage = shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250;
+          const baseDamage = shot.ultimate ? 160 : shot.character === 'null' ? 200 : 250;
+          const damage = Math.round(baseDamage * (shot.owner ? 1 : damageMultiplier));
           if (robot && shot.owner) {
+            standings.hit(shot.owner, robot, damage, robot.health);
             robot.health = Math.max(0, robot.health - damage);
             robot.timeSinceDamage = 0;
           } else if (robot) {
@@ -605,7 +614,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
             blocked = true;
           } else if (shot.owner?.team === 1 && health > 0 &&
             Math.hypot(shot.x - player.x, shot.y - player.y) <= player.radius + shot.attack.radius) {
-            damagePlayer(damage);
+            damagePlayer(damage, shot.owner);
             blocked = true;
           }
         }
@@ -716,6 +725,18 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     context.fillText(String(Math.ceil(current)), x, y - 4);
   }
 
+  function drawFighterName(name, x, y, color) {
+    context.save();
+    context.font = 'bold 12px system-ui';
+    context.textAlign = 'center';
+    context.lineWidth = 3;
+    context.strokeStyle = '#131a28';
+    context.fillStyle = color;
+    context.strokeText(name, x, y, 110);
+    context.fillText(name, x, y, 110);
+    context.restore();
+  }
+
   function drawRobots() {
     for (const robot of robots) {
       if (robot.health <= 0) continue;
@@ -739,8 +760,9 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   }
 
   function drawPlayerStatus() {
-    const statusY = Math.max(19, player.y - 54);
+    const statusY = Math.max(34, player.y - 54);
     drawHealth(player.x, statusY, health, maxPlayerHealth, 64);
+    if (matchMode || ballMode) drawFighterName(playerNickname, player.x, statusY - 19, '#55ef72');
     for (let index = 0; index < 3; index++) {
       const x = player.x - 19 + index * 14;
       const y = statusY + 10;
@@ -792,11 +814,11 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
         updateProjectiles(delta);
         updateZones(delta);
       }
-      const newRound = knockout.update(delta, player, health, canMove, hitsObstacle, damagePlayer);
+      const newRound = knockout.update(delta, player, health, canMove, hitsObstacle, damagePlayer, standings.hit);
       if (knockout.isFinished()) {
         active = false;
         keys.clear();
-        onFinished({ mode: 'Noqueo', ...knockout.getResult(), ...stats });
+        onFinished({ mode: 'Noqueo', ...knockout.getResult(), ...stats, star: standings.playerIsStar(knockout.bots) });
         return;
       }
       if (newRound) {
@@ -827,7 +849,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
         if (ballScore.includes(2)) {
           active = false;
           keys.clear();
-          onFinished({ mode: 'Brawl Ball', victory: ballScore[0] === 2, score: [...ballScore], ...stats });
+          onFinished({ mode: 'Brawl Ball', victory: ballScore[0] === 2, score: [...ballScore], ...stats, star: standings.playerIsStar(ballTeams.bots) });
           return;
         }
       }
@@ -849,16 +871,18 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
         context.lineWidth = 4;
         context.arc(bot.x, bot.y + 8, 21, 0, Math.PI * 2);
         context.stroke();
-        drawPlayer(context, bot.character, bot.x, bot.y, timestamp);
-        drawHealth(bot.x, Math.max(19, bot.y - 48), bot.health, 3000, 52);
+        drawPlayer(context, bot.character, bot.x, bot.y, timestamp, bot);
+        const statusY = Math.max(34, bot.y - 48);
+        drawHealth(bot.x, statusY, bot.health, 2500, 52);
+        drawFighterName(bot.nickname, bot.x, statusY - 19, bot.team === 0 ? '#3db4ff' : '#ff6565');
         context.fillStyle = '#ffce55';
         for (let index = 0; index < bot.ammo; index++) {
-          context.fillRect(bot.x - 12 + index * 9, Math.max(29, bot.y - 38), 7, 4);
+          context.fillRect(bot.x - 12 + index * 9, statusY + 10, 7, 4);
         }
       }
     }
     else drawMap();
-    if (matchMode) knockout.draw(context, drawPlayer, timestamp);
+    if (matchMode) knockout.draw(context, drawPlayer, timestamp, drawFighterName);
     else if (!ballMode) drawRobots();
     if (health > 0) {
       drawAim();
@@ -869,7 +893,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
         context.arc(player.x, player.y + 8, 21, 0, Math.PI * 2);
         context.stroke();
       }
-      drawPlayer(context, character, player.x, player.y, timestamp);
+      drawPlayer(context, character, player.x, player.y, timestamp, player);
     }
     drawProjectiles();
     drawZones();
@@ -928,12 +952,16 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   canvas.addEventListener('pointerleave', () => keys.clear());
 
   return {
-    start(selectedCharacter, mapTheme, mode = 'training', nickname = '') {
+    start(selectedCharacter, mapTheme, mode = 'training', nickname = '', level = 1) {
       if (active) return;
+      const fighter = fighterStats(level);
+      maxPlayerHealth = fighter.maxHealth;
+      damageMultiplier = fighter.damageMultiplier;
       character = selectedCharacter;
       theme = mapTheme;
       matchMode = mode === 'knockout';
       stats = { damageDealt: 0, damageReceived: 0, healing: 0, deaths: 0, kills: 0 };
+      standings = createMatchStandings(player);
       playerRespawn = 0;
       ballMode = mode === 'ball';
       playerNickname = nickname || 'Tú';
@@ -945,6 +973,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       pointer.y = 270;
       lastTime = 0;
       lastShot = -Infinity;
+      player.attackPose = null;
       projectiles.length = 0;
       zones.length = 0;
       ultimateCharge = 0;
