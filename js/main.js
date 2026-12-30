@@ -505,6 +505,12 @@ function renderBalance() {
 renderBalance();
 
 const practiceArena = createPracticeArena(practiceCanvas, (target, character, x, y, timestamp, actor) => {
+  target.save();
+  target.fillStyle = '#101a3055';
+  target.beginPath();
+  target.ellipse(x + 4, y + 17, 21, 7, 0, 0, Math.PI * 2);
+  target.fill();
+  target.restore();
   drawFighter(target, character, x, y - 33, 0.36, reducedMotion.matches ? 0 : timestamp, actor);
 }, result => {
   gameAudio.scene(result.victory ? 'victory' : 'defeat');

@@ -291,6 +291,40 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     }
   }
 
+  function drawRaisedBlock(block, warm) {
+    const { x, y, width: w, height: h } = block;
+    const depth = 9;
+    context.save();
+    context.fillStyle = '#101a3055';
+    context.fillRect(x + 5, y + 6, w + 3, h);
+    context.fillStyle = warm ? '#713a19' : '#16374f';
+    context.fillRect(x, y, w, h);
+    context.fillStyle = warm ? '#a65722' : '#245a7c';
+    context.fillRect(x, y + h - depth, w, depth);
+    const top = context.createLinearGradient(x, y, x + w * 0.3, y + h);
+    top.addColorStop(0, warm ? '#ffd178' : '#a6eaff');
+    top.addColorStop(1, warm ? '#e89435' : '#50add8');
+    context.fillStyle = top;
+    context.fillRect(x + 2, y + 2, w - 4, h - depth - 2);
+    context.fillStyle = '#ffffff55';
+    context.fillRect(x + 3, y + 3, w - 6, 2);
+    context.fillStyle = '#101a3033';
+    for (let offset = 15; offset < w - 4; offset += 18) {
+      context.fillRect(x + offset, y + h - depth + 2, 2, depth - 3);
+    }
+    context.restore();
+  }
+
+  function drawFieldLight(width, height) {
+    context.save();
+    const light = context.createRadialGradient(width * 0.32, height * 0.2, 15, width * 0.45, height * 0.4, width * 0.75);
+    light.addColorStop(0, '#fff3c526');
+    light.addColorStop(1, '#101a3038');
+    context.fillStyle = light;
+    context.fillRect(0, 0, width, height);
+    context.restore();
+  }
+
   function drawBallField() {
     const { width, height } = canvas;
     const centerX = width / 2;
@@ -301,6 +335,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       context.fillStyle = '#b65b30';
       context.fillRect(x, 0, 80, height);
     }
+    drawFieldLight(width, height);
 
     context.strokeStyle = '#ffe3b5';
     context.lineWidth = 3;
@@ -310,10 +345,7 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
     context.lineTo(centerX, height - 32);
     context.stroke();
     for (const obstacle of ballObstacles) {
-      context.fillStyle = '#713a19';
-      context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
-      context.fillStyle = '#f5a441';
-      context.fillRect(obstacle.x + 3, obstacle.y + 3, obstacle.width - 6, obstacle.height - 9);
+      drawRaisedBlock(obstacle, true);
     }
     context.beginPath();
     context.arc(centerX, centerY, 62, 0, Math.PI * 2);
@@ -461,12 +493,8 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
       context.lineTo(canvas.width, y);
       context.stroke();
     }
-    for (const obstacle of obstacles) {
-      context.fillStyle = orange ? '#713a19' : '#16374f';
-      context.fillRect(obstacle.x, obstacle.y + 5, obstacle.width, obstacle.height);
-      context.fillStyle = orange ? '#f5a441' : '#70c8ed';
-      context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height - 4);
-    }
+    drawFieldLight(canvas.width, canvas.height);
+    for (const obstacle of obstacles) drawRaisedBlock(obstacle, orange);
   }
 
   function drawAim() {

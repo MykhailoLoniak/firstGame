@@ -651,3 +651,8 @@ canvas {
   cursor: pointer;
 }
 .volume-control input { width: 100%; accent-color: #51c7ff; }
+#arena {
+  background: radial-gradient(ellipse at 48% 76%, #476d92, #243650 60%, #18283e);
+  border-radius: 1.2rem;
+  box-shadow: inset 0 2px 0 #91c9ef44, 0 10px 24px #0005;
+}
