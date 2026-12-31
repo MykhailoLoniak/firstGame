@@ -51,10 +51,12 @@ function createProgression(storage) {
   let reward20BonusGranted = false;
   let reward50Updated = false;
   const levels = { steve: 1, null: 1 };
+  const shields = { steve: false, null: false };
+  const shieldEquipped = { steve: false, null: false };
 
   function save() {
     try {
-      storage.setItem(key, JSON.stringify({ ...balance, bestTrophies, claimed, reward20BonusGranted, reward50Updated, levels }));
+      storage.setItem(key, JSON.stringify({ ...balance, bestTrophies, claimed, reward20BonusGranted, reward50Updated, levels, shields, shieldEquipped }));
     } catch {
       // El saldo seguirá disponible durante esta sesión.
     }
@@ -76,6 +78,8 @@ function createProgression(storage) {
     for (const id of Object.keys(levels)) {
       const level = saved?.levels?.[id];
       if (Number.isInteger(level) && level >= 1 && level <= 11) levels[id] = level;
+      shields[id] = saved?.shields?.[id] === true;
+      shieldEquipped[id] = shields[id] && saved?.shieldEquipped?.[id] === true;
     }
     if (claimed.includes(20) && !reward20BonusGranted) {
       balance.powerPoints += 75;
@@ -98,6 +102,23 @@ function createProgression(storage) {
     },
     getLevel(id) {
       return Object.hasOwn(levels, id) ? levels[id] : 1;
+    },
+    getShield(id) {
+      return { owned: shields[id] === true, equipped: shieldEquipped[id] === true };
+    },
+    buyShield(id) {
+      if (!Object.hasOwn(levels, id) || levels[id] < 8 || shields[id] || balance.coins < 500) return false;
+      balance.coins -= 500;
+      shields[id] = true;
+      shieldEquipped[id] = true;
+      save();
+      return true;
+    },
+    toggleShield(id) {
+      if (!Object.hasOwn(levels, id) || !shields[id]) return false;
+      shieldEquipped[id] = !shieldEquipped[id];
+      save();
+      return true;
     },
     upgradeCost(id) {
       const cost = Object.hasOwn(levels, id) && levelCosts[levels[id] - 1];

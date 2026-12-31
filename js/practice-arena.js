@@ -1026,10 +1026,10 @@ function createPracticeArena(canvas, drawPlayer, onFinished) {
   canvas.addEventListener('pointerleave', () => keys.clear());
 
   return {
-    start(selectedCharacter, mapTheme, mode = 'training', nickname = '', level = 1) {
+    start(selectedCharacter, mapTheme, mode = 'training', nickname = '', level = 1, shield = false) {
       if (active) return;
       const fighter = fighterStats(level);
-      maxPlayerHealth = fighter.maxHealth;
+      maxPlayerHealth = fighter.maxHealth + (shield && level >= 8 ? 300 : 0);
       damageMultiplier = fighter.damageMultiplier;
       character = selectedCharacter;
       theme = mapTheme;

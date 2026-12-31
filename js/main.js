@@ -255,6 +255,7 @@ function openCharacter(character) {
   steveScreen.hidden = false;
   renderCharacterLevel();
   document.querySelector('#upgrade-status').textContent = '';
+  document.querySelector('#shield-status').textContent = '';
   description.textContent = characters[character].description;
   avatarCanvas.setAttribute('aria-label', 'Avatar de ' + characters[character].name);
   renderAvatar(avatarContext, character, 160, 240, 0);
@@ -264,10 +265,11 @@ function openCharacter(character) {
 function renderCharacterLevel() {
   const level = progression.getLevel(viewingCharacter);
   const stats = fighterStats(level);
+  const shield = progression.getShield(viewingCharacter);
   const cost = progression.upgradeCost(viewingCharacter);
   const balance = progression.getBalance();
   detailTitle.textContent = characters[viewingCharacter].name + ' · Nivel ' + level;
-  document.querySelector('#character-stats').textContent = '❤️ Vida ' + stats.maxHealth +
+  document.querySelector('#character-stats').textContent = '❤️ Vida ' + (stats.maxHealth + (shield.equipped ? 300 : 0)) +
     ' · 💥 Daño y ulti +' + Math.round((stats.damageMultiplier - 1) * 100) + ' %';
   const costLabel = document.querySelector('#upgrade-cost');
   costLabel.replaceChildren();
@@ -278,7 +280,20 @@ function renderCharacterLevel() {
   }
   const button = document.querySelector('#upgrade-button');
   button.disabled = !cost || balance.powerPoints < cost.powerPoints || balance.coins < cost.coins;
+  document.querySelector('#shield-info').textContent = '+300 de vida máxima · 500 monedas · Disponible desde nivel 8';
+  const shieldButton = document.querySelector('#shield-button');
+  shieldButton.textContent = shield.owned ? (shield.equipped ? 'Quitar escudo' : 'Equipar escudo') : 'Comprar escudo';
+  shieldButton.disabled = level < 8 || (!shield.owned && balance.coins < 500);
 }
+
+document.querySelector('#shield-button').addEventListener('click', () => {
+  const owned = progression.getShield(viewingCharacter).owned;
+  const success = owned ? progression.toggleShield(viewingCharacter) : progression.buyShield(viewingCharacter);
+  if (!success) return;
+  renderBalance();
+  renderCharacterLevel();
+  document.querySelector('#shield-status').textContent = 'Escudo actualizado.';
+});
 
 document.querySelector('#upgrade-button').addEventListener('click', () => {
   if (!progression.upgrade(viewingCharacter)) return;
@@ -563,7 +578,8 @@ playButton.addEventListener('click', () => {
   document.querySelector('#practice-title').textContent =
     selectedMap.mode === 'training' ? 'Arena de prueba' :
       mapModes[selectedMap.mode].label + ' · ' + selectedMap.name;
-  practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode, profile.nickname, progression.getLevel(selectedCharacter));
+  practiceArena.start(selectedCharacter, selectedMap.theme, selectedMap.mode, profile.nickname,
+    progression.getLevel(selectedCharacter), progression.getShield(selectedCharacter).equipped);
   speakFighter(selectedCharacter, 'start');
   document.querySelector('#practice-title').focus();
 });
