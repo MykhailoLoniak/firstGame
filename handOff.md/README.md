@@ -1,23 +1,27 @@
-# Continuación del proyecto
+# Continuación del proyecto Arena 2.5D
 
-## Sesión del 23 de diciembre de 2026
+## Estado actual
 
-Hoy ampliamos la pantalla inicial y a Steve. Añadimos botones de estilo arcade con efectos al pasar el ratón y pulsar.
+La fuente principal de tareas es `CHECKLIST.md`.
 
-Creamos el menú de personajes, las tarjetas y la ficha con descripción, nivel y botón «Elegir personaje». La elección se guarda en el almacenamiento local y se muestra en el inicio.
+- Steve y Null tienen fichas, selección guardada y niveles hasta 11.
+- Hay monedas, puntos de fuerza, copas y premios reclamables del pase de trofeos.
+- Noqueo y Brawl Ball incluyen bots, resultados y jugador estelar.
+- Hay música de menú, victoria y derrota, voces y controles de volumen.
+- Arena 2.5D usa Canvas con iluminación, sombras y obstáculos con volumen.
+- El código y la checklist se subieron a GitHub en el commit `a63ab51`.
 
-Añadimos a Null con una pantalla facial animada, antena y movimiento suave. Steve ahora parpadea cada tres segundos y mueve ligeramente los brazos.
+## Lo primero para la próxima sesión
 
-Actualizamos `CHECKLIST.md` y comprobamos el código y la navegación mediante pruebas simuladas. El aspecto de las últimas animaciones queda por revisar en el navegador.
-
-## Lo primero para mañana
-
-1. Abrir `index.html` y comprobar el parpadeo y el movimiento de Steve, además de la animación de Null.
-2. Elegir cada personaje, recargar la página y comprobar que la elección se conserva.
-3. Si todo se ve bien, revisar `CHECKLIST.md` y preparar el siguiente paso. Proponemos empezar por la selección de mapa, previa explicación del plan al alumno.
+1. Comprobar si GitHub Pages ya publica la versión de `main`. Revisar Settings → Pages y Actions si aparece 404.
+2. Revisar la selección de personajes, el saldo, los niveles, el sonido y el aspecto en el navegador.
+3. Si las pruebas funcionan, diseñar las mejoras especiales del nivel 8 junto con Olek. Acordar costes y efectos del escudo, la regeneración, la fuerza y la velocidad antes de programar.
 
 ## Pendiente
 
-El botón «Jugar» aún no abre la selección de partida. Quedan la selección de mapas y modos, los ajustes, la arena, los controles, el combate, los bots, la interfaz y el final de partida. También quedan la arquitectura basada en JSON, las monedas y las reglas de subida de nivel, los sonidos, las pruebas y la publicación.
+- Implementar las mejoras especiales del nivel 8 después de acordar sus reglas.
+- Añadir el pase normal con tokens y misiones.
+- Ampliar la arquitectura de datos JSON y las pruebas de los modos de juego.
+- Confirmar la publicación y probar la versión publicada.
 
-El detalle de las tareas está en `CHECKLIST.md`. Continuar paso a paso y esperar la confirmación del alumno antes de implementar cada tarea.
+Trabajar paso a paso. Explicar el plan y esperar la confirmación de Olek antes de implementar cada etapa. Actualizar la checklist después de probar los cambios y proponer guardarlos en Git.
